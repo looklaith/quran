@@ -438,23 +438,33 @@ function fitText(shrink) {
   // (the saved size from sideways / laptop use is ignored there).
   const upright = !spread && !side && innerWidth < 600;
   const zoom = upright ? 1 : fs / BASE_FS;
-  // A+ past the page width never wraps the lines: the whole printed page gets bigger (like zooming a
-  // picture) and slides left / right. `big` = how much bigger than the page that fits the screen.
-  let big = 1;
   if (spread) {
     // Open book: every page as big as the opening pages. The text fills the page width, so a page of
     // 15 lines is taller than the screen and scrolls down (the wheel turns the page at the bottom).
     // Pages 1-2 have short lines; they get the size of a normal page, so all pages look the same.
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     const normal = parts[0].box.clientWidth * 0.98 / LINE_EM / rem;
-    widthSize = Math.min(fitW, normal) * Math.min(1, zoom);
+    const want = Math.min(fitW, normal) * zoom;
+    if (want > fitW * 1.01) {                  // A+ past the page width: the lines wrap
+      parts.forEach(x => x.box.classList.add('flow'));
+      setSize(want);
+      book.style.minHeight = '';
+      return;
+    }
+    widthSize = want;
   } else {
     // Held sideways, the page fills the whole screen width (no empty space on both sides) and
     // scrolls down; upright, the whole page fits on the screen.
     const base = side ? fitW : Math.min(BASE_FS, fitW);
     widthSize = base * Math.min(1, zoom);
+    const want = base * zoom;
+    if (want > fitW * 1.01) {
+      parts.forEach(x => x.box.classList.add('flow'));
+      setSize(want);
+      book.style.minHeight = '';
+      return;
+    }
   }
-  if (zoom > 1.01) big = zoom;   // the normal page is laid out first, then all of it is made bigger
   let size = widthSize;
   const tallest = () => parts.reduce((a, b) => (b.pg.offsetHeight > a.pg.offsetHeight ? b : a));
   setSize(size);
@@ -505,14 +515,12 @@ function fitText(shrink) {
   // Phone upright + A+: the same printed page, only bigger (like pinching to zoom). The lines keep the
   // printed layout; the page is slid left / right and up / down to read it.
   // Text and page width grow by the same amount, so every line breaks exactly where it did.
-  // Sideways / tablet / laptop A+ past the screen width does the same (z = big).
-  const z = upright ? upZoom : big;
-  if (z > 1.01) {
-    const textW = parts.reduce((a, x) => a + x.box.clientWidth, 0), size = parseFloat(parts[0].box.style.fontSize);
-    const fixed = spread ? book.offsetWidth - textW : parts[0].pg.offsetWidth - textW;   // frames, spine, padding
-    parts.forEach(x => { x.pg.style.maxWidth = ''; });
-    book.style.width = Math.round(textW * z + fixed) + 'px';
-    setSize(size * z);
+  if (upright && upZoom > 1) {
+    const x = parts[0], frame = x.pg.offsetWidth - x.box.clientWidth;
+    const textW = x.box.clientWidth, size = parseFloat(x.box.style.fontSize);
+    x.pg.style.maxWidth = '';
+    book.style.width = Math.round(textW * upZoom + frame) + 'px';
+    setSize(size * upZoom);
     reader.classList.add('zoomed');
   }
 }
@@ -1083,12 +1091,7 @@ function setFont(v) {
   fs = Math.max(1.0, Math.min(5, +v.toFixed(1)));
   document.documentElement.style.setProperty('--fs', fs + 'rem');
   store.set('fs2', fs);
-  // keep the same spot of the page in the middle of the screen (a zoomed page slides)
-  const r = $('reader'), w0 = $('book').offsetWidth, h0 = r.scrollHeight;
-  const cx = r.scrollLeft + r.clientWidth / 2, cy = r.scrollTop + r.clientHeight / 2;
   fitPage();
-  r.scrollLeft = cx * $('book').offsetWidth / w0 - r.clientWidth / 2;
-  r.scrollTop = cy * r.scrollHeight / h0 - r.clientHeight / 2;
 }
 // Each tap changes the size by about 10%, so it is easy to see.
 $('fMinus').onclick = e => { e.stopPropagation(); setFont(fs - 0.2); };
