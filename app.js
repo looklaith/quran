@@ -484,6 +484,17 @@ function fitText(shrink) {
     setSize(size);
   }
   book.style.minHeight = '';
+  // Phone upright + A+: big text that wraps (fewer words on each line, normal spaces between words)
+  // and the page scrolls down, like the big-text view of other Mushaf apps. A− back to 1 = the printed page.
+  if (upright && upZoom > 1) {
+    // from the size of a normal 15-line page (pages 1-2 already have bigger letters; ×4 of those
+    // made one word wider than the screen)
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const normal = parts[0].box.clientWidth * 0.98 / LINE_EM / rem;
+    parts.forEach(x => { x.box.classList.add('flow'); x.pg.style.maxWidth = ''; });
+    setSize(Math.min(size, normal) * upZoom);
+    return;
+  }
   // On wide screens the page is only as wide as its longest line, like a printed page.
   // Measured again at the final size, so the frame can never be narrower than the text.
   // Both pages of a spread get the same width, so the spine stays in the middle.
@@ -515,21 +526,13 @@ function fitText(shrink) {
   // Phone upright + A+: the same printed page, only bigger (like pinching to zoom). The lines keep the
   // printed layout; the page is slid left / right and up / down to read it.
   // Text and page width grow by the same amount, so every line breaks exactly where it did.
-  if (upright && upZoom > 1) {
-    const x = parts[0], frame = x.pg.offsetWidth - x.box.clientWidth;
-    const textW = x.box.clientWidth, size = parseFloat(x.box.style.fontSize);
-    x.pg.style.maxWidth = '';
-    book.style.width = Math.round(textW * upZoom + frame) + 'px';
-    setSize(size * upZoom);
-    reader.classList.add('zoomed');
-  }
 }
 // A+ / A− on a phone held upright: zoom of the whole fitted page (1 = the normal page on the screen).
 const isUpright = () => !S.spread && innerWidth <= innerHeight && innerWidth < 600;
-var upZoom = Math.max(1, Math.min(3, parseFloat(store.get('upZoom')) || 1));
+var upZoom = Math.max(1, Math.min(4, parseFloat(store.get('upZoom')) || 1));
 function setUpZoom(v) {
   const r = $('reader'), old = upZoom;
-  upZoom = Math.max(1, Math.min(3, Math.round(v * 4) / 4));
+  upZoom = Math.max(1, Math.min(4, Math.round(v * 4) / 4));
   store.set('upZoom', upZoom);
   // keep the same spot of the page in the middle of the screen
   const cx = r.scrollLeft + r.clientWidth / 2, cy = r.scrollTop + r.clientHeight / 2;
@@ -1097,8 +1100,8 @@ function setFont(v) {
 $('fMinus').onclick = e => { e.stopPropagation(); setFont(fs - 0.2); };
 $('fPlus').onclick = e => { e.stopPropagation(); setFont(fs + 0.2); };
 // upright phone: zoom the whole page
-$('uMinus').onclick = e => { e.stopPropagation(); setUpZoom(upZoom - 0.25); };
-$('uPlus').onclick = e => { e.stopPropagation(); setUpZoom(upZoom + 0.25); };
+$('uMinus').onclick = e => { e.stopPropagation(); setUpZoom(upZoom - 0.5); };
+$('uPlus').onclick = e => { e.stopPropagation(); setUpZoom(upZoom + 0.5); };
 
 // ---------- Keep the screen on while reading ----------
 // The phone would turn its screen off after a short time without touches, in the middle of reading.
