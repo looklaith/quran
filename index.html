@@ -136,6 +136,10 @@ body.noFs #fsTop,body.noFs .fsItem{display:none!important}
 #rcWords span{border-radius:6px;padding:0 2px;transition:color .2s,background .2s,filter .2s}
 #rcWords .ok{color:#2e9b4d}
 #rcWords .miss{color:#d0342c;text-decoration:underline wavy #d0342c;text-underline-offset:.3em}
+#rcWords .fixed{color:#e08a00}
+#rcMsg{text-align:center;font-weight:700;color:#d0342c;min-height:0;font-size:.95rem}
+#rcMsg:empty{display:none}
+#recite .rcOpts{gap:6px 14px;font-size:.85rem;margin-top:0}
 #rcWords .nx{background:color-mix(in srgb,var(--accent) 30%,transparent)}
 #recite.hide #rcWords .td,#recite.hide #rcWords .nx{filter:blur(7px)}
 #rcRule{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:.85rem;min-height:1.2em}
@@ -310,8 +314,10 @@ body.tj #legend.show{display:block}
   <div class="rcTop"><b data-t="rc">تسميع</b><span id="rcStat"></span><button id="rcX" data-tt="close" title="إغلاق">✕</button></div>
   <div id="rcWords" dir="rtl" lang="ar" aria-live="polite"></div>
   <div id="rcRule"></div>
+  <div id="rcMsg" role="alert"></div>
   <div id="rcHeard" dir="rtl" lang="ar"></div>
   <div class="rcRow"><button id="rcGo">▶ ابدأ التسميع</button><label><input type="checkbox" id="rcHide"> <span data-t="rcHide">إخفاء الكلمات (للحفظ)</span></label></div>
+  <div class="rcRow rcOpts"><label><input type="checkbox" id="rcBeep" checked> <span data-t="rcBeep">🔔 صوت عند الخطأ</span></label><label><input type="checkbox" id="rcStrict" checked> <span data-t="rcStrict">✋ انتظر حتى أصحح الخطأ</span></label></div>
   <div id="rcSum"></div>
   <small class="note" data-t="rcNote">يسمع التطبيق الكلمات فقط ويقارنها بالمصحف، وقد يخطئ. لا يحكم على التجويد ولا الحركات؛ يذكّرك بحكم الكلمة التالية فقط. لا يغني عن معلّم.</small>
 </div>

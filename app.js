@@ -113,6 +113,14 @@ const I18N = {
   rcCount: [(a, b) => `✔ ${a}  ✖ ${b}`, (a, b) => `✔ ${a}  ✖ ${b}`, (a, b) => `✔ ${a}  ✖ ${b}`, (a, b) => `✔ ${a}  ✖ ${b}`, (a, b) => `✔ ${a}  ✖ ${b}`],
   rcMissT: ['كلمات تحتاج مراجعة (اضغط لتسمع الآية):', 'Words to check (tap to hear the ayah):', 'Mots à revoir (touchez pour écouter) :', 'دوبارہ دیکھنے والے الفاظ (آیت سننے کے لیے دبائیں):', 'Kontrol edilecek kelimeler (ayeti dinlemek için dokun):'],
   rcNone: ['ما شاء الله، لم يُسمع أي خطأ 🤍', 'Masha’Allah, no mistakes heard 🤍', 'Masha’Allah, aucune erreur entendue 🤍', 'ماشاء اللہ، کوئی غلطی نہیں سنی 🤍', 'Maşallah, hata duyulmadı 🤍'],
+  rcBeep: ['🔔 صوت عند الخطأ', '🔔 Sound on a mistake', '🔔 Son en cas d’erreur', '🔔 غلطی پر آواز', '🔔 Hatada ses'],
+  rcStrict: ['✋ انتظر حتى أصحح الخطأ', '✋ Wait until I fix the mistake', '✋ Attendre que je corrige', '✋ غلطی درست ہونے تک رکیں', '✋ Hatamı düzeltene kadar bekle'],
+  rcRetry: [(n, m, w) => (w ? `✋ أعد قراءة «${w}»` : '✋ أعد قراءة الكلمة المظلّلة') + ` (المحاولة ${n} من ${m})`,
+    (n, m, w) => (w ? `✋ Read «${w}» again` : '✋ Read the highlighted word again') + ` (try ${n} of ${m})`,
+    (n, m, w) => (w ? `✋ Relisez «${w}»` : '✋ Relisez le mot surligné') + ` (essai ${n} sur ${m})`,
+    (n, m, w) => (w ? `✋ «${w}» دوبارہ پڑھیں` : '✋ نمایاں لفظ دوبارہ پڑھیں') + ` (کوشش ${n} از ${m})`,
+    (n, m, w) => (w ? `✋ «${w}» kelimesini tekrar oku` : '✋ İşaretli kelimeyi tekrar oku') + ` (deneme ${n}/${m})`],
+  rcHelpMsg: [w => `🔁 الصواب: «${w}». استمع للآية، ثم أكمل من الكلمة التالية.`, w => `🔁 The right word: «${w}». Listen to the ayah, then go on from the next word.`, w => `🔁 Le bon mot : «${w}». Écoutez le verset, puis continuez au mot suivant.`, w => `🔁 درست لفظ: «${w}»۔ آیت سنیں، پھر اگلے لفظ سے جاری رکھیں۔`, w => `🔁 Doğrusu: «${w}». Ayeti dinle, sonra sonraki kelimeden devam et.`],
   rcNet: ['التعرّف على الصوت يحتاج إنترنت.', 'Speech recognition needs the internet.', 'La reconnaissance vocale a besoin d’internet.', 'آواز پہچاننے کے لیے انٹرنیٹ چاہیے۔', 'Ses tanıma için internet gerekli.'],
   rcNote: ['يسمع التطبيق الكلمات فقط ويقارنها بالمصحف، وقد يخطئ. لا يحكم على التجويد ولا الحركات؛ يذكّرك بحكم الكلمة التالية فقط. لا يغني عن معلّم.', 'The app hears words only and compares them with the Mushaf; it can be wrong. It does not judge tajweed or harakat, it only reminds you of the next word’s rule. It does not replace a teacher.', 'L’app n’entend que les mots et les compare au Mushaf ; elle peut se tromper. Elle ne juge pas le tajwid ni les voyelles, elle rappelle seulement la règle du mot suivant. Elle ne remplace pas un enseignant.', 'ایپ صرف الفاظ سنتی ہے اور مصحف سے ملاتی ہے، غلطی ہو سکتی ہے۔ یہ تجوید یا حرکات نہیں جانچتی، صرف اگلے لفظ کا قاعدہ یاد دلاتی ہے۔ استاد کا متبادل نہیں۔', 'Uygulama yalnızca kelimeleri duyar ve Mushaf ile karşılaştırır; yanılabilir. Tecvidi ve harekeleri değerlendirmez, yalnızca sonraki kelimenin kuralını hatırlatır. Öğretmenin yerini tutmaz.'],
   privacy: ['سياسة الخصوصية · Privacy', 'Privacy policy', 'Politique de confidentialité', 'رازداری کی پالیسی · Privacy', 'Gizlilik politikası'],
@@ -1580,13 +1588,77 @@ function rcMiss(i) {
 function rcOk(i) {
   const x = R.words[i];
   if (!x) return;
-  if (x.st === 'miss') R.mistakes = R.mistakes.filter(m => m.x !== x);   // read again correctly: fixed
-  if (x.st !== 'ok' && !x.opt) R.ok++;
+  if (x.st === 'miss') {
+    // Corrected. With "wait until fixed" it turns orange and stays in the list to review at the end.
+    if ($('rcStrict').checked) { x.st = 'fixed'; return; }
+    R.mistakes = R.mistakes.filter(m => m.x !== x);
+  }
+  if (x.st !== 'ok' && x.st !== 'fixed' && !x.opt) R.ok++;
   x.st = 'ok';
+}
+// ---- On a mistake: a sound (and vibration), wait at the word, and help after 3 tries ----
+const RC_TRIES = 3;
+let rcAC = null;
+function rcBeep() {
+  if (!$('rcBeep').checked) return;
+  try { if (navigator.vibrate) navigator.vibrate(150); } catch (e) {}
+  try {
+    rcAC = rcAC || new (window.AudioContext || window.webkitAudioContext)();
+    const t = rcAC.currentTime;
+    [[660, 0], [440, 0.17]].forEach(([f, d]) => {          // a soft two-note "try again"
+      const o = rcAC.createOscillator(), g = rcAC.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t + d);
+      g.gain.exponentialRampToValueAtTime(0.25, t + d + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.16);
+      o.connect(g); g.connect(rcAC.destination);
+      o.start(t + d); o.stop(t + d + 0.18);
+    });
+  } catch (e) {}
+}
+const rcMsg = t => { $('rcMsg').textContent = t || ''; };
+// The word due was not read right (wrong, skipped, or read past it). One try per 1.5 s, not one per word heard.
+function rcWrong() {
+  const now = Date.now();
+  if (now - (R.lastWrong || 0) < 1500) return;
+  R.lastWrong = now;
+  const x = R.words[R.pos];
+  rcMiss(R.pos);
+  R.tries = (R.tries || 0) + 1;
+  rcBeep();
+  if (R.tries >= RC_TRIES) { rcHelp(); return; }
+  rcMsg(loc('rcRetry', num(R.tries), num(RC_TRIES), $('rcHide').checked ? '' : x.w));
+}
+// After 3 tries: show the word, let the reciter read the ayah (not listening meanwhile, so the reciter is
+// not taken for the reader), then go on from the next word, so nobody gets stuck on a word the phone
+// keeps mishearing.
+function rcHelp() {
+  const W = R.words, x = W[R.pos];
+  rcMsg(loc('rcHelpMsg', x.w));
+  const rec = R.rec; R.rec = null;
+  if (rec) { try { rec.abort(); } catch (e) {} }
+  R.buf = []; R.flush = false;
+  R.pos++; R.tries = 0; R.unmatched = 0;
+  R.helping = true;
+  rcShow();
+  const done = () => {
+    if (R.helpAudio !== au) return;
+    R.helpAudio = null; R.helping = false;
+    if (R.on && !R.rec) { rcMsg(''); rcListen(); }
+    rcShow();
+    if (R.on && R.pos >= W.length) rcNextPage();
+  };
+  const au = x.ai >= 0 ? new Audio(ayahUrl(x.ai)) : null;
+  R.helpAudio = au;
+  if (!au) { R.helpAudio = null; R.helping = false; if (R.on) rcListen(); return; }
+  au.onended = au.onerror = done;
+  au.play().catch(done);
 }
 // One heard word (and the next one, to be sure before skipping words). Returns how many were used.
 function rcStep(h, la) {
   const W = R.words;
+  // "Wait until fixed": the reader must read the word due before going on (never for the Bismillah line).
+  const strict = R.started && $('rcStrict').checked && R.pos < W.length && !W[R.pos].opt;
   // Until the first word is matched (the reader may say the isti'adha first), only the exact word due counts.
   // If they start a few words later, two exact words in a row show where; nothing before it is a mistake.
   for (let j = 0; j < (R.started ? 6 : 12) && R.pos + j < W.length; j++) {
@@ -1599,9 +1671,12 @@ function rcStep(h, la) {
     }
     // Skipping 2 or more words: only when the next heard word fits the word after it too.
     if (j >= 2 && !(la && (rcSame(la, W[R.pos + j + 1]) || two))) continue;
+    if (strict && j > 0 && W.slice(R.pos, R.pos + j).some(x => !x.opt)) { rcWrong(); return two ? 2 : 1; }   // read past the word due
     for (let k = 0; k < j; k++) rcMiss(R.pos + k);
+    if (W.slice(R.pos, R.pos + j).some(x => !x.opt)) rcBeep();
     rcOk(R.pos + j);
-    R.pos += j + 1; R.unmatched = 0; R.started = true;
+    R.pos += j + 1; R.unmatched = 0; R.started = true; R.tries = 0;
+    if (strict) rcMsg('');
     return two ? 2 : 1;
   }
   // A word just read, said again (going back to repeat, or to correct a mistake): fine.
@@ -1611,12 +1686,16 @@ function rcStep(h, la) {
     const w = W[R.pos - j];
     if (rcSame(h, w) && (best < 0 || rcGap(h, w) < rcGap(h, W[best]))) best = R.pos - j;
   }
-  if (best >= 0) { if (W[best].st === 'miss') rcOk(best); return 1; }
+  if (best >= 0) { if (W[best].st === 'miss' && !strict) rcOk(best); return 1; }
   // Before the first matching word (e.g. the isti'adha) nothing counts. After it, three words that fit
   // nothing mean the word due was not read right.
-  if (R.started && ++R.unmatched >= 3) {
+  // While already waiting at a word (a try was counted), every wrong word is the next try.
+  if (R.started && ++R.unmatched >= (strict && R.tries > 0 ? 1 : 3)) {
+    R.unmatched = 0;
+    if (strict) { rcWrong(); return 1; }
     while (R.pos < W.length && W[R.pos].opt) R.pos++;
-    rcMiss(R.pos); R.pos++; R.unmatched = 0;
+    rcMiss(R.pos); R.pos++;
+    rcBeep();
   }
   return 1;
 }
@@ -1658,7 +1737,7 @@ function rcShow() {
   }
   const box = $('rcWords');
   box.innerHTML = W.map((x, i) => x.ai !== cur.ai ? '' :
-    `<span class="${x.st || (i === R.pos && R.on ? 'nx' : 'td')}">${esc(x.w)}</span>`).join(' ');
+    `<span class="${(x.st || 'td') + (i === R.pos && R.on ? ' nx' : '')}">${esc(x.w)}</span>`).join(' ');
   const nx = box.querySelector('.nx');
   if (nx) nx.scrollIntoView({ block: 'nearest' });
   $('rcStat').textContent = loc('rcCount', num(R.ok), num(R.mistakes.length));
@@ -1693,6 +1772,7 @@ function rcListen() {
   rec.lang = 'ar-SA'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
   const used = [];
   rec.onresult = e => {
+    if (R.helping || R.rec !== rec) return;      // the reciter is reading the ayah (help): not the reader
     let txt = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const r = e.results[i], t = r[0].transcript.trim(), ws = t.split(/\s+/).map(rcHeard).filter(Boolean);
@@ -1727,7 +1807,10 @@ async function rcStart() {
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   const start = S.sel >= 0 ? S.sel : 0;
   if (typeof closeSheet === 'function') closeSheet();
-  Object.assign(R, { on: true, buf: [], flush: false, started: false, ok: 0, mistakes: [], shownAi: null });
+  Object.assign(R, { on: true, buf: [], flush: false, started: false, ok: 0, mistakes: [], shownAi: null, tries: 0, lastWrong: 0, helping: false });
+  rcMsg('');
+  // The sound must be allowed by this tap (iPhone): open it now, used later on a mistake.
+  try { rcAC = rcAC || new (window.AudioContext || window.webkitAudioContext)(); rcAC.resume(); } catch (e) {}
   $('book').querySelectorAll('.ayah.rerr').forEach(e => e.classList.remove('rerr'));
   $('recite').hidden = false;
   $('rcSum').innerHTML = '';
@@ -1742,6 +1825,8 @@ function rcStop() {
   if (!R.on) return;
   R.on = false;
   const rec = R.rec; R.rec = null;
+  if (R.helpAudio) { const a = R.helpAudio; R.helpAudio = null; a.onended = a.onerror = null; a.pause(); }
+  R.helping = false; rcMsg('');
   if (rec) { try { rec.abort(); } catch (e) {} }
   R.flush = true; rcRun();              // use the last words heard
   $('rcGo').textContent = loc('rcStart');
@@ -1766,5 +1851,10 @@ $('reciteBtn').onclick = e => { e.stopPropagation(); setMenu(false); if (R.on) r
 $('rcGo').onclick = () => { if (R.on) rcStop(); else rcStart(); };
 $('rcX').onclick = rcClose;
 $('rcHide').checked = store.get('rcHide') === '1';
+// Sound and "wait until fixed" are on unless the reader turned them off.
+$('rcBeep').checked = store.get('rcBeep') !== '0';
+$('rcStrict').checked = store.get('rcStrict') !== '0';
+$('rcBeep').onchange = () => store.set('rcBeep', $('rcBeep').checked ? '1' : '0');
+$('rcStrict').onchange = () => { store.set('rcStrict', $('rcStrict').checked ? '1' : '0'); R.tries = 0; rcMsg(''); };
 $('recite').classList.toggle('hide', $('rcHide').checked);
 $('rcHide').onchange = () => { store.set('rcHide', $('rcHide').checked ? '1' : '0'); $('recite').classList.toggle('hide', $('rcHide').checked); rcShow(); };
