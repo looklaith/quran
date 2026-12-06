@@ -126,6 +126,32 @@ button{border-radius:999px}
   background:color-mix(in srgb,var(--panel) 88%,transparent);box-shadow:0 2px 8px rgba(0,0,0,.2);display:none}
 @media (hover:hover) and (pointer:fine){#fsTop{display:inline-flex;align-items:center;justify-content:center}}
 body.noFs #fsTop,body.noFs .fsItem{display:none!important}
+#recite{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));margin:auto;max-width:600px;z-index:46;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.3);font-size:.95rem}
+#recite[hidden]{display:none}
+#recite .rcTop{display:flex;align-items:center;gap:10px}
+#recite .rcTop b{color:var(--accent)}
+#rcStat{flex:1;font-size:.85rem;opacity:.85}
+#rcX{width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--page);color:var(--text);cursor:pointer}
+#rcWords{font-family:'UthmanicHafs','Amiri Quran','Amiri',serif;font-size:1.55rem;line-height:2.1;text-align:center;max-height:8.6rem;overflow-y:auto;margin:6px 0}
+#rcWords span{border-radius:6px;padding:0 2px;transition:color .2s,background .2s,filter .2s}
+#rcWords .ok{color:#2e9b4d}
+#rcWords .miss{color:#d0342c;text-decoration:underline wavy #d0342c;text-underline-offset:.3em}
+#rcWords .nx{background:color-mix(in srgb,var(--accent) 30%,transparent)}
+#recite.hide #rcWords .td,#recite.hide #rcWords .nx{filter:blur(7px)}
+#rcRule{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:.85rem;min-height:1.2em}
+#rcRule i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:5px;vertical-align:middle}
+#rcHeard{font-size:.8rem;opacity:.65;text-align:center;min-height:1.1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#recite .rcRow{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:6px 0}
+#rcGo{padding:8px 22px;border-radius:20px;border:none;background:var(--accent);color:var(--bg);font-size:1rem;cursor:pointer}
+#rcSum{max-height:7rem;overflow-y:auto;text-align:center}
+#rcSum p{margin:4px 0}
+#rcSum .rcM{margin:3px;padding:4px 10px;border-radius:14px;border:1px solid #d0342c;background:var(--page);color:var(--text);cursor:pointer;font-family:'UthmanicHafs','Amiri',serif;font-size:1.05rem}
+#rcSum .rcM small{font-family:'Amiri',serif;font-size:.7rem;opacity:.75}
+#recite .note{display:block;font-size:.7rem;opacity:.65;text-align:center;line-height:1.4}
+body.rcHide .text .ayah{filter:blur(8px)}
+body.rcHide .text .ayah.rdone{filter:none}
+.ayah.rerr{text-decoration:underline dotted rgba(208,52,44,.75);text-underline-offset:.35em}
+#reciteBtn.on{background:#d0342c;color:#fff}
 #shareBox{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
 #shareBox[hidden]{display:none}
 #shareBox .card{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:18px 20px;max-width:340px;width:100%;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.35)}
@@ -276,8 +302,19 @@ body.tj #legend.show{display:block}
   <div class="row">
     <label class="it fsItem"><button id="fsMenu" class="fsBtn" title="ملء الشاشة (F)">⛶</button><span>ملء الشاشة</span></label>
     <label class="it"><button id="shareBtn" data-tt="shareT" title="شارك التطبيق مع أهلك وأصحابك">📤</button><span data-t="share">شارك</span></label>
+    <label class="it"><button id="reciteBtn" data-tt="rcT" title="تسميع: اقرأ ويصحح لك التطبيق">🎙</button><span data-t="rc">تسميع</span></label>
   </div>
 </nav>
+<!-- Recitation check (تسميع): the ayah being recited, word by word, and the mistakes at the end. -->
+<div id="recite" role="region" data-ta="rc" aria-label="تسميع" hidden>
+  <div class="rcTop"><b data-t="rc">تسميع</b><span id="rcStat"></span><button id="rcX" data-tt="close" title="إغلاق">✕</button></div>
+  <div id="rcWords" dir="rtl" lang="ar" aria-live="polite"></div>
+  <div id="rcRule"></div>
+  <div id="rcHeard" dir="rtl" lang="ar"></div>
+  <div class="rcRow"><button id="rcGo">▶ ابدأ التسميع</button><label><input type="checkbox" id="rcHide"> <span data-t="rcHide">إخفاء الكلمات (للحفظ)</span></label></div>
+  <div id="rcSum"></div>
+  <small class="note" data-t="rcNote">يسمع التطبيق الكلمات فقط ويقارنها بالمصحف، وقد يخطئ. لا يحكم على التجويد ولا الحركات؛ يذكّرك بحكم الكلمة التالية فقط. لا يغني عن معلّم.</small>
+</div>
 <!-- After sharing: a thank-you with the hadith about guiding others to good. -->
 <div id="shareBox" role="dialog" aria-modal="true" aria-labelledby="shTitle" hidden>
   <div class="card">

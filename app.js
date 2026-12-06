@@ -104,6 +104,17 @@ const I18N = {
   shCopied: ['تم نسخ الرابط. الصقه في واتساب أو في رسالة لأهلك وأصحابك.', 'Link copied. Paste it in WhatsApp or a message to your family and friends.', 'Lien copié. Collez-le dans WhatsApp ou un message à vos proches.', 'لنک کاپی ہو گیا۔ اسے واٹس ایپ یا میسج میں اپنے گھر والوں اور دوستوں کو بھیجیں۔', 'Bağlantı kopyalandı. WhatsApp’a veya bir mesaja yapıştırıp aile ve arkadaşlarına gönder.'],
   shHadith: ['', '“Whoever guides someone to good gets a reward like the one who does it.”', '« Celui qui guide vers un bien a la même récompense que celui qui le fait. »', '“جو کسی کو نیکی کی راہ دکھائے، اسے اس پر عمل کرنے والے جتنا اجر ملتا ہے۔”', '“Bir hayra vesile olan, onu yapan kadar sevap alır.”'],
   shOk: ['تم', 'OK', 'OK', 'ٹھیک ہے', 'Tamam'],
+  rc: ['تسميع', 'Recite', 'Réciter', 'تلاوت جانچیں', 'Ezber kontrol'],
+  rcT: ['تسميع: اقرأ ويصحح لك التطبيق', 'Recite and the app checks your words', 'Récitez, l’app vérifie vos mots', 'پڑھیں، ایپ آپ کے الفاظ جانچے گی', 'Oku, uygulama kelimelerini kontrol etsin'],
+  rcStart: ['▶ ابدأ التسميع', '▶ Start reciting', '▶ Commencer', '▶ شروع کریں', '▶ Başla'],
+  rcStop: ['■ إيقاف', '■ Stop', '■ Arrêter', '■ روکیں', '■ Durdur'],
+  rcHide: ['إخفاء الكلمات (للحفظ)', 'Hide the words (memorising)', 'Masquer les mots (mémorisation)', 'الفاظ چھپائیں (حفظ کے لیے)', 'Kelimeleri gizle (ezber için)'],
+  rcListen: ['أستمع… ابدأ القراءة', 'Listening… start reciting', 'J’écoute… commencez', 'سن رہا ہوں… پڑھنا شروع کریں', 'Dinliyorum… okumaya başla'],
+  rcCount: [(a, b) => `✔ ${a}  ✖ ${b}`, (a, b) => `✔ ${a}  ✖ ${b}`, (a, b) => `✔ ${a}  ✖ ${b}`, (a, b) => `✔ ${a}  ✖ ${b}`, (a, b) => `✔ ${a}  ✖ ${b}`],
+  rcMissT: ['كلمات تحتاج مراجعة (اضغط لتسمع الآية):', 'Words to check (tap to hear the ayah):', 'Mots à revoir (touchez pour écouter) :', 'دوبارہ دیکھنے والے الفاظ (آیت سننے کے لیے دبائیں):', 'Kontrol edilecek kelimeler (ayeti dinlemek için dokun):'],
+  rcNone: ['ما شاء الله، لم يُسمع أي خطأ 🤍', 'Masha’Allah, no mistakes heard 🤍', 'Masha’Allah, aucune erreur entendue 🤍', 'ماشاء اللہ، کوئی غلطی نہیں سنی 🤍', 'Maşallah, hata duyulmadı 🤍'],
+  rcNet: ['التعرّف على الصوت يحتاج إنترنت.', 'Speech recognition needs the internet.', 'La reconnaissance vocale a besoin d’internet.', 'آواز پہچاننے کے لیے انٹرنیٹ چاہیے۔', 'Ses tanıma için internet gerekli.'],
+  rcNote: ['يسمع التطبيق الكلمات فقط ويقارنها بالمصحف، وقد يخطئ. لا يحكم على التجويد ولا الحركات؛ يذكّرك بحكم الكلمة التالية فقط. لا يغني عن معلّم.', 'The app hears words only and compares them with the Mushaf; it can be wrong. It does not judge tajweed or harakat, it only reminds you of the next word’s rule. It does not replace a teacher.', 'L’app n’entend que les mots et les compare au Mushaf ; elle peut se tromper. Elle ne juge pas le tajwid ni les voyelles, elle rappelle seulement la règle du mot suivant. Elle ne remplace pas un enseignant.', 'ایپ صرف الفاظ سنتی ہے اور مصحف سے ملاتی ہے، غلطی ہو سکتی ہے۔ یہ تجوید یا حرکات نہیں جانچتی، صرف اگلے لفظ کا قاعدہ یاد دلاتی ہے۔ استاد کا متبادل نہیں۔', 'Uygulama yalnızca kelimeleri duyar ve Mushaf ile karşılaştırır; yanılabilir. Tecvidi ve harekeleri değerlendirmez, yalnızca sonraki kelimenin kuralını hatırlatır. Öğretmenin yerini tutmaz.'],
   privacy: ['سياسة الخصوصية · Privacy', 'Privacy policy', 'Politique de confidentialité', 'رازداری کی پالیسی · Privacy', 'Gizlilik politikası'],
   loadErr: ['⚠️ تعذّر التحميل. تحقق من الإنترنت.', '⚠️ Could not load. Check your internet.', '⚠️ Chargement impossible. Vérifiez Internet.',
     '⚠️ لوڈ نہیں ہو سکا۔ انٹرنیٹ چیک کریں۔', '⚠️ Yüklenemedi. İnternetinizi kontrol edin.'],
@@ -346,13 +357,14 @@ async function loadPage(p, opts = {}) {
   const animate = !opts.noAnim;
   // For the book page-turn: a copy of the two pages that are on screen now, taken before they change.
   const old = animate && spread && S.spread && S.turn === 'flip' ? bookPages().map(e => ({ el: e.cloneNode(true), r: e.getBoundingClientRect() })) : null;
-  S.page = p; S.spread = spread; S.ayahs = data.flatMap(d => d.ayahs); S.sel = -1;
+  S.page = p; S.spread = spread; S.ayahs = data.flatMap(d => d.ayahs); S.sel = -1; S.pdata = data;
   const book = $('book');
   book.classList.toggle('spread', spread);
   let off = 0;
   book.innerHTML = data.map(d => { const h = pageHTML(d, off); off += d.ayahs.length; return h; }).join('');
   fitPage();
   showBm();
+  if (S.onPage) S.onPage();              // recitation check (تسميع) follows the new page
   // Scrolling back up lands at the bottom of the previous page (matters only when a page scrolls).
   $('reader').scrollTop = S.turn === 'scroll' && dir === 'prev' && !opts.noAnim ? 1e6 : 0;
   $('reader').scrollLeft = 0;            // zoomed upright page: start again at the right edge (start of the lines)
@@ -1228,7 +1240,7 @@ function applyLang() {
   document.title = loc('title');
   // The panels read left to right in English, French and Turkish. The menu keeps its right-to-left order,
   // because its ▶ / ◀ buttons follow the direction pages turn in the Mushaf.
-  ['sheet', 'repPanel', 'vp', 'drawer'].forEach(id => { $(id).dir = dir; $(id).lang = L; });
+  ['sheet', 'repPanel', 'vp', 'drawer', 'recite'].forEach(id => { $(id).dir = dir; $(id).lang = L; });
   $('menu').lang = L; $('lbl').dir = dir;
   [...$('rec').options].forEach(o => {
     if (!o.dataset.ar) o.dataset.ar = o.textContent;
@@ -1448,3 +1460,311 @@ $('shareBtn').onclick = async () => {
 $('shOk').onclick = () => { $('shareBox').hidden = true; };
 $('shareBox').onclick = e => { if (e.target === $('shareBox')) $('shareBox').hidden = true; };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('shareBox').hidden) $('shareBox').hidden = true; });
+
+// ---------- Recitation check (تسميع) ----------
+// The reader recites; the phone's own free speech recognition turns it into words, and each word is
+// compared with the Mushaf words of the page, in order. Words heard right turn green; skipped or wrong
+// words turn red and are listed at the end (tap one to hear the ayah). "Hide the words" (for memorising)
+// hides the ayah until each word is recited. It hears WORDS only: it cannot judge tajweed (madd length,
+// ghunnah...) or harakat, so it only reminds of the tajweed rule of the next word.
+const RC_RULES = {   // tajweed class -> colour, [ar, en, fr, ur, tr]
+  ham_wasl: ['#9a9a9a', ['همزة وصل: لا تُنطق عند الوصل', 'Hamzat al-wasl: silent when joined', 'Hamzat al-wasl : muette en liaison', 'ہمزۂ وصل: ملا کر پڑھیں تو نہیں پڑھا جاتا', 'Vasl hemzesi: geçişte okunmaz']],
+  laam_shamsiyah: ['#9a9a9a', ['لام شمسية: لا تُنطق', 'Sun-letter lam: silent', 'Lam solaire : muet', 'لامِ شمسی: نہیں پڑھا جاتا', 'Şemsî lam: okunmaz']],
+  slnt: ['#9a9a9a', ['حرف لا يُنطق', 'Silent letter', 'Lettre muette', 'یہ حرف نہیں پڑھا جاتا', 'Okunmayan harf']],
+  madda_normal: ['#d4571a', ['مد طبيعي: حركتان', 'Natural madd: 2 counts', 'Madd naturel : 2 temps', 'مدِ طبعی: دو حرکات', 'Tabii med: 2 hareke']],
+  madda_permissible: ['#e08a00', ['مد جائز: ٢ أو ٤ أو ٦ حركات', 'Permissible madd: 2, 4 or 6 counts', 'Madd permis : 2, 4 ou 6 temps', 'مدِ جائز: ۲، ۴ یا ۶ حرکات', 'Caiz med: 2, 4 veya 6 hareke']],
+  madda_necessary: ['#b3201f', ['مد لازم: ٦ حركات', 'Necessary madd: 6 counts', 'Madd nécessaire : 6 temps', 'مدِ لازم: ۶ حرکات', 'Lazım med: 6 hareke']],
+  madda_obligatory_mottasel: ['#b3201f', ['مد واجب متصل: ٤ أو ٥ حركات', 'Connected madd: 4 or 5 counts', 'Madd attaché : 4 ou 5 temps', 'مدِ متصل: ۴ یا ۵ حرکات', 'Muttasıl med: 4 veya 5 hareke']],
+  madda_obligatory_monfasel: ['#b3201f', ['مد منفصل: ٤ أو ٥ حركات', 'Separated madd: 4 or 5 counts', 'Madd séparé : 4 ou 5 temps', 'مدِ منفصل: ۴ یا ۵ حرکات', 'Munfasıl med: 4 veya 5 hareke']],
+  qalaqah: ['#2f6fd0', ['قلقلة: اقلقل الحرف الساكن', 'Qalqalah: bounce the still letter', 'Qalqala : faire rebondir la lettre', 'قلقلہ: ساکن حرف کو جنبش دیں', 'Kalkale: sakin harfi titret']],
+  ikhafa: ['#c2307a', ['إخفاء: غنة بمقدار حركتين', 'Ikhfa: hidden noon, ghunnah 2 counts', 'Ikhfa : noun cachée, ghunna 2 temps', 'اخفاء: غنہ دو حرکات', 'İhfa: gunne 2 hareke']],
+  ikhafa_shafawi: ['#c2307a', ['إخفاء شفوي: غنة حركتان', 'Lip ikhfa: ghunnah 2 counts', 'Ikhfa labial : ghunna 2 temps', 'اخفاءِ شفوی: غنہ دو حرکات', 'İhfa-i şefevî: gunne 2 hareke']],
+  iqlab: ['#1a9aa0', ['إقلاب: تُقلب النون ميمًا مع غنة', 'Iqlab: noon becomes meem, with ghunnah', 'Iqlab : la noun devient mim, avec ghunna', 'اقلاب: نون میم بن جاتا ہے، غنہ کے ساتھ', 'İklab: nun mim olur, gunneli']],
+  idgham_ghunnah: ['#2e9b4d', ['إدغام بغنة: غنة حركتان', 'Idgham with ghunnah: 2 counts', 'Idgham avec ghunna : 2 temps', 'ادغام مع غنہ: دو حرکات', 'Gunneli idgam: 2 hareke']],
+  idgham_wo_ghunnah: ['#2e9b4d', ['إدغام بلا غنة', 'Idgham without ghunnah', 'Idgham sans ghunna', 'ادغام بلا غنہ', 'Gunnesiz idgam']],
+  idgham_shafawi: ['#2e9b4d', ['إدغام شفوي: ميم مع غنة', 'Lip idgham: meem with ghunnah', 'Idgham labial : mim avec ghunna', 'ادغامِ شفوی: میم غنہ کے ساتھ', 'İdgam-ı şefevî: gunneli mim']],
+  idgham_mutajanisayn: ['#2e9b4d', ['إدغام متجانسين', 'Idgham of similar letters', 'Idgham de lettres proches', 'ادغامِ متجانسین', 'Mütecaniseyn idgamı']],
+  idgham_mutaqaribayn: ['#2e9b4d', ['إدغام متقاربين', 'Idgham of close letters', 'Idgham de lettres voisines', 'ادغامِ متقاربین', 'Mütekaribeyn idgamı']],
+  ghunnah: ['#e0457b', ['غنة: حركتان', 'Ghunnah: 2 counts', 'Ghunna : 2 temps', 'غنہ: دو حرکات', 'Gunne: 2 hareke']],
+};
+const R = { on: false, words: [], pos: 0, buf: [], flush: false, rec: null, started: false, unmatched: 0, ok: 0, mistakes: [], turning: false, shownAi: null };
+const RC_MARK = /[ؐ-ًؚ-ٟۖ-ۭ࣓-ࣿـ​-‏⁠ۥۦ]/g;
+// Hamza is written in many ways (شَيۡـٔٗا / شيئا, يَسۡـَٔلُ / يسأل), so the hamza on its own and on ي و is
+// left out on both sides; the alif of واو الجماعة too (ءَامَنُواْ / آمنوا, جَآءُو / جاءوا).
+const rcBase = w => w.replace(/[ٱأإآٲٳ]/g, 'ا').replace(/[ءئؤٕٔ]/g, '').replace(/[ىی]/g, 'ي')
+  .replace(/ة/g, 'ه').replace(/وا$/, 'و');
+// Mushaf spelling -> the spoken forms: صَلَوٰة -> صلاه, مَٰلِك -> مالك, عَلَىٰ -> علي (and علا),
+// and with the small ي / و read (يُحۡيِۦ -> يحيي, دَاوُۥدَ -> داوود).
+function rcForms(w) {
+  const strip = s => rcBase(s.replace(/صۜ/g, 'س').replace(RC_MARK, '').replace(/ٰ|\s/g, ''));   // يَبۡصُۜطُ is read يبسط
+  const f = [
+    strip(w.replace(/[وىي]ٰ/g, 'ٰ').replace(/ٰ/g, 'ا')),
+    strip(w.replace(/ٰ/g, '')),
+    strip(w.replace(/ۦ/g, 'ي').replace(/ۥ/g, 'و').replace(/ٰ/g, '')),
+  ].filter(Boolean);
+  return [...new Set(f)];
+}
+const rcHeard = w => rcBase(w.replace(RC_MARK, '').replace(/ٰ/g, '').replace(/[^ء-يٱ-ۓ]/g, ''));
+// Letters added or left out between two spellings (a changed letter counts 2). Mushaf and everyday
+// spelling differ by added/missing letters (ٱلَّيۡلِ / الليل), never by a changed letter, so الرحيم and
+// الرجيم or الرحمن stay different words. An added/missing ا ي و counts half: that is how the two
+// spellings mostly differ (رَءَا / رأى, يُحۡيِ / يحيي).
+const rcCost = c => 'ايو'.includes(c) ? 0.5 : 1;
+function rcDist(a, b) {
+  const d = [0];
+  for (let j = 1; j <= b.length; j++) d[j] = d[j - 1] + rcCost(b[j - 1]);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = d[0]; d[0] += rcCost(a[i - 1]);
+    for (let j = 1; j <= b.length; j++) {
+      const t = d[j];
+      d[j] = Math.min(d[j] + rcCost(a[i - 1]), d[j - 1] + rcCost(b[j - 1]), prev + (a[i - 1] === b[j - 1] ? 0 : 2));
+      prev = t;
+    }
+  }
+  return d[b.length];
+}
+const rcGap = (h, w) => !h || !w ? 99 : Math.min(...w.forms.map(f => rcDist(h, f)));
+// Same word? Short words must be exact (من / ما are different); longer ones may have one or two
+// letters more or less. `exact` = no difference at all (used before the first word is matched).
+function rcSame(h, w, exact) {
+  const g = rcGap(h, w);
+  if (exact) return g === 0;
+  const n = Math.max(h ? h.length : 0, ...(w ? w.forms.map(f => f.length) : [0]));
+  return g <= (n <= 2 ? 0 : n <= 4 ? 0.5 : n <= 7 ? 1 : 2);
+}
+// All the words of the page(s) on screen, in reading order, with the tajweed rules of each word.
+async function rcBuild(startAyah) {
+  const out = [];
+  let off = 0;
+  for (const d of S.pdata || []) {
+    let tj = null;
+    try { tj = await tajweed(d.p); } catch (e) { tj = null; }
+    const base = d.ayahs[0].number;
+    d.lines.forEach((ln, L) => {
+      // The Bismillah line is read too, but it is not an ayah here: it is never counted as a mistake.
+      if (ln[0] === 'b') { 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ'.split(' ').forEach(w => out.push({ w, ai: -1, opt: true, forms: rcForms(w), cls: [], st: '' })); return; }
+      if (!Array.isArray(ln[0])) return;
+      ln.forEach(([g, words]) => {
+        if (!words) return;
+        const ws = words.split(' ').reduce((acc, w) => {
+          if (acc.length && /^[ۖ-ۭ]+$/.test(w)) acc[acc.length - 1] += ' ' + w; else acc.push(w);
+          return acc;
+        }, []);
+        const tw = tj && tj[(L + 1) + ':' + g], same = tw && tw.length === ws.length;
+        ws.forEach((w, j) => {
+          const forms = rcForms(w);
+          if (!forms.length) return;            // a sign, not a word (۞ at the start of a hizb quarter)
+          out.push({
+            w, ai: off + g - base, opt: false, forms, st: '',
+            cls: same ? [...new Set([...tw[j].matchAll(/class="([a-z_-]+)"/g)].map(m => m[1]))].filter(c => RC_RULES[c]) : []
+          });
+        });
+      });
+    });
+    off += d.ayahs.length;
+  }
+  R.words = out;
+  let p = Math.max(0, out.findIndex(x => x.ai === startAyah));
+  while (p > 0 && out[p - 1].opt) p--;          // start with the Bismillah when it is right before
+  R.pos = p;
+  R.unmatched = 0;
+}
+function rcRef(i) { const a = S.ayahs[i]; return a ? refText(a) : ''; }
+function rcMiss(i) {
+  const x = R.words[i];
+  if (!x || x.opt || x.st) return;
+  x.st = 'miss';
+  const a = S.ayahs[x.ai];
+  R.mistakes.push({ w: x.w, ref: rcRef(x.ai), page: S.page, num: a && a.number, x });
+}
+function rcOk(i) {
+  const x = R.words[i];
+  if (!x) return;
+  if (x.st === 'miss') R.mistakes = R.mistakes.filter(m => m.x !== x);   // read again correctly: fixed
+  if (x.st !== 'ok' && !x.opt) R.ok++;
+  x.st = 'ok';
+}
+// One heard word (and the next one, to be sure before skipping words). Returns how many were used.
+function rcStep(h, la) {
+  const W = R.words;
+  // Until the first word is matched (the reader may say the isti'adha first), only the exact word due counts.
+  // If they start a few words later, two exact words in a row show where; nothing before it is a mistake.
+  for (let j = 0; j < (R.started ? 6 : 12) && R.pos + j < W.length; j++) {
+    const w = W[R.pos + j], ex = !R.started;
+    const one = rcSame(h, w, ex), two = !one && la && rcSame(h + la, w, ex);   // يَٰٓأَيُّهَا is heard as يا أيها
+    if (!one && !two) continue;
+    if (!R.started && j > 0) {
+      if (!(la && (two || rcSame(la, W[R.pos + j + 1], true)))) continue;
+      R.pos += j; j = 0;
+    }
+    // Skipping 2 or more words: only when the next heard word fits the word after it too.
+    if (j >= 2 && !(la && (rcSame(la, W[R.pos + j + 1]) || two))) continue;
+    for (let k = 0; k < j; k++) rcMiss(R.pos + k);
+    rcOk(R.pos + j);
+    R.pos += j + 1; R.unmatched = 0; R.started = true;
+    return two ? 2 : 1;
+  }
+  // A word just read, said again (going back to repeat, or to correct a mistake): fine.
+  // The closest-spelled word wins, so a red word read again correctly turns green.
+  let best = -1;
+  for (let j = 1; j <= 8 && R.pos - j >= 0; j++) {
+    const w = W[R.pos - j];
+    if (rcSame(h, w) && (best < 0 || rcGap(h, w) < rcGap(h, W[best]))) best = R.pos - j;
+  }
+  if (best >= 0) { if (W[best].st === 'miss') rcOk(best); return 1; }
+  // Before the first matching word (e.g. the isti'adha) nothing counts. After it, three words that fit
+  // nothing mean the word due was not read right.
+  if (R.started && ++R.unmatched >= 3) {
+    while (R.pos < W.length && W[R.pos].opt) R.pos++;
+    rcMiss(R.pos); R.pos++; R.unmatched = 0;
+  }
+  return 1;
+}
+function rcRun() {
+  if (R.turning) return;
+  while (R.buf.length >= 2 || (R.flush && R.buf.length)) {
+    if (R.pos >= R.words.length) break;
+    R.buf.splice(0, rcStep(R.buf[0], R.buf[1]));
+  }
+  if (!R.buf.length) R.flush = false;
+  rcShow();
+  if (R.on && R.pos >= R.words.length && R.words.length) rcNextPage();
+}
+async function rcNextPage() {
+  const nx = S.page + (S.spread ? 2 : 1);
+  if (nx > 604) { rcStop(); return; }
+  R.turning = true;                     // heard words wait in R.buf until the new page's words are ready
+  const before = S.loadId;
+  await loadPage(nx);
+  if (S.loadId === before) R.turning = false;   // the page did not change (S.onPage was not called)
+}
+// The ayah being recited: highlighted on the page and shown word by word in the panel.
+function rcShow() {
+  const W = R.words, cur = W[Math.min(R.pos, W.length - 1)];
+  if (!cur) return;
+  const book = $('book');
+  book.querySelectorAll('.ayah.cur').forEach(e => { if (+e.dataset.i !== cur.ai) e.classList.remove('cur'); });
+  book.querySelectorAll(`.ayah[data-i="${cur.ai}"]`).forEach(e => e.classList.add('cur'));
+  W.forEach(x => { if (x.st === 'miss' && x.ai >= 0) book.querySelectorAll(`.ayah[data-i="${x.ai}"]`).forEach(e => e.classList.add('rerr')); });
+  // Hide mode (memorising): the page's ayahs stay hidden until they have been recited.
+  document.body.classList.toggle('rcHide', R.on && $('rcHide').checked);
+  const done = new Set(W.slice(0, R.pos).map(x => x.ai));
+  done.delete(cur.ai);
+  book.querySelectorAll('.ayah').forEach(e => e.classList.toggle('rdone', done.has(+e.dataset.i)));
+  if (R.shownAi !== cur.ai) {
+    R.shownAi = cur.ai;
+    const el = book.querySelector(`.ayah[data-i="${cur.ai}"]`);
+    if (el && S.turn === 'scroll') el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  const box = $('rcWords');
+  box.innerHTML = W.map((x, i) => x.ai !== cur.ai ? '' :
+    `<span class="${x.st || (i === R.pos && R.on ? 'nx' : 'td')}">${esc(x.w)}</span>`).join(' ');
+  const nx = box.querySelector('.nx');
+  if (nx) nx.scrollIntoView({ block: 'nearest' });
+  $('rcStat').textContent = loc('rcCount', num(R.ok), num(R.mistakes.length));
+  $('rcGo').textContent = loc(R.on ? 'rcStop' : 'rcStart');
+  const next = R.on && W[R.pos];
+  $('rcRule').innerHTML = next && next.cls.length
+    ? next.cls.map(c => `<span><i style="background:${RC_RULES[c][0]}"></i>${esc(RC_RULES[c][1][LANGS.indexOf(L)] || RC_RULES[c][1][1])}</span>`).join('')
+    : '';
+}
+function rcSummary() {
+  const m = R.mistakes;
+  $('rcSum').innerHTML = '';
+  if (!R.ok && !m.length) return;
+  const head = document.createElement('p');
+  head.textContent = m.length ? loc('rcMissT') : loc('rcNone');
+  $('rcSum').appendChild(head);
+  m.forEach(x => {
+    const b = document.createElement('button');
+    b.className = 'rcM';
+    b.innerHTML = `<b>${esc(x.w)}</b> <small>${esc(x.ref)}</small>`;
+    b.onclick = async () => {        // hear that ayah from the reciter
+      let i = S.ayahs.findIndex(a => a.number === x.num);
+      if (i < 0) { await loadPage(x.page); i = S.ayahs.findIndex(a => a.number === x.num); }
+      if (i >= 0) playFrom(i);
+    };
+    $('rcSum').appendChild(b);
+  });
+}
+function rcListen() {
+  const rec = new SR();
+  R.rec = rec;
+  rec.lang = 'ar-SA'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+  const used = [];
+  rec.onresult = e => {
+    let txt = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i], t = r[0].transcript.trim(), ws = t.split(/\s+/).map(rcHeard).filter(Boolean);
+      txt = t;
+      if (used[i] === undefined) {
+        used[i] = 0;
+        // Some Android phones repeat everything said so far in each new result: skip what was used.
+        const prev = i > 0 ? e.results[i - 1][0].transcript.trim() : '';
+        if (prev && t.startsWith(prev)) used[i] = prev.split(/\s+/).map(rcHeard).filter(Boolean).length;
+      }
+      // The last word of an unfinished result may still change, so it waits.
+      const stable = r.isFinal ? ws.length : Math.max(0, ws.length - 1);
+      if (stable > used[i]) { R.buf.push(...ws.slice(used[i], stable)); used[i] = stable; }
+      if (r.isFinal) R.flush = true;
+    }
+    $('rcHeard').textContent = txt;
+    rcRun();
+  };
+  rec.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { rcStop(); $('rcHeard').textContent = loc('micDenied'); }
+    else if (e.error === 'network') { rcStop(); $('rcHeard').textContent = loc('rcNet'); }
+  };
+  rec.onend = () => {                // the phone stops listening after a silence: listen again
+    if (R.on && R.rec === rec) { R.flush = true; rcRun(); setTimeout(() => { if (R.on && R.rec === rec) rcListen(); }, 200); }
+  };
+  try { rec.start(); } catch (e) { rcStop(); $('rcHeard').textContent = loc('micErr'); }
+}
+async function rcStart() {
+  if (!SR) { $('recite').hidden = false; $('rcHeard').textContent = loc('noSR'); return; }
+  stopAudio();
+  if (listening) { try { recog.stop(); } catch (e) {} }
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  const start = S.sel >= 0 ? S.sel : 0;
+  if (typeof closeSheet === 'function') closeSheet();
+  Object.assign(R, { on: true, buf: [], flush: false, started: false, ok: 0, mistakes: [], shownAi: null });
+  $('book').querySelectorAll('.ayah.rerr').forEach(e => e.classList.remove('rerr'));
+  $('recite').hidden = false;
+  $('rcSum').innerHTML = '';
+  $('rcHeard').textContent = loc('rcListen');
+  $('rcGo').textContent = loc('rcStop');
+  $('reciteBtn').classList.add('on');
+  await rcBuild(start);
+  rcShow();
+  rcListen();
+}
+function rcStop() {
+  if (!R.on) return;
+  R.on = false;
+  const rec = R.rec; R.rec = null;
+  if (rec) { try { rec.abort(); } catch (e) {} }
+  R.flush = true; rcRun();              // use the last words heard
+  $('rcGo').textContent = loc('rcStart');
+  $('reciteBtn').classList.remove('on');
+  document.body.classList.remove('rcHide');
+  $('rcHeard').textContent = '';
+  rcShow();
+  rcSummary();
+}
+function rcClose() {
+  rcStop();
+  $('recite').hidden = true;
+  $('book').querySelectorAll('.ayah.rerr,.ayah.cur').forEach(e => e.classList.remove('rerr', 'cur'));
+}
+// A new page (turned by the reader, or at the end of the page): follow it from its first ayah.
+S.onPage = () => {
+  if (!R.on) return;
+  R.shownAi = null; R.turning = true;
+  rcBuild(0).then(() => { R.turning = false; rcShow(); rcRun(); });
+};
+$('reciteBtn').onclick = e => { e.stopPropagation(); setMenu(false); if (R.on) rcStop(); else rcStart(); };
+$('rcGo').onclick = () => { if (R.on) rcStop(); else rcStart(); };
+$('rcX').onclick = rcClose;
+$('rcHide').checked = store.get('rcHide') === '1';
+$('recite').classList.toggle('hide', $('rcHide').checked);
+$('rcHide').onchange = () => { store.set('rcHide', $('rcHide').checked ? '1' : '0'); $('recite').classList.toggle('hide', $('rcHide').checked); rcShow(); };
