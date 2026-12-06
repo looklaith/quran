@@ -95,6 +95,15 @@ const I18N = {
   lg7: ['غنة', 'Ghunnah', 'Ghunna', 'غنہ', 'Gunne'],
   lg8: ['لا يُنطق', 'Not pronounced', 'Non prononcé', 'نہیں پڑھا جاتا', 'Okunmaz'],
   search: ['ابحث عن سورة...', 'Search for a surah...', 'Chercher une sourate...', 'سورت تلاش کریں...', 'Sure ara...'],
+  shareT: ['شارك التطبيق مع أهلك وأصحابك', 'Share the app with family and friends', 'Partager l’app avec vos proches', 'ایپ اپنے گھر والوں اور دوستوں کو بھیجیں', 'Uygulamayı aile ve arkadaşlarınla paylaş'],
+  share: ['شارك', 'Share', 'Partager', 'شیئر', 'Paylaş'],
+  shText: ['تطبيق مصحفي: المصحف كاملًا مع التلاوة والتجويد والتفسير، مجانًا. جرّبه:', 'Mushafi: the full Quran with recitation, tajweed and tafsir. Free. Try it:', 'Mushafi : le Coran complet avec récitation, tajwid et tafsir. Gratuit. Essayez :', 'مصحفی: مکمل قرآن، تلاوت، تجوید اور تفسیر کے ساتھ۔ مفت۔ آزمائیں:', 'Mushafi: tilavet, tecvid ve tefsirle tam Kur’an. Ücretsiz. Dene:'],
+  shIos: ['على الآيفون:', 'On iPhone:', 'Sur iPhone :', 'آئی فون پر:', 'iPhone için:'],
+  shThanks: ['جزاك الله خيرًا 🤍', 'May Allah reward you 🤍', 'Qu’Allah vous récompense 🤍', 'اللہ آپ کو جزائے خیر دے 🤍', 'Allah razı olsun 🤍'],
+  shCount: [n => 'شاركت التطبيق ' + (n === 1 ? 'مرة واحدة' : n === 2 ? 'مرتين' : n <= 10 ? ar(n) + ' مرات' : ar(n) + ' مرة'), n => `You have shared the app ${n} time${n === 1 ? '' : 's'}.`, n => `Vous avez partagé l’app ${n} fois.`, n => `آپ نے ایپ ${n} بار شیئر کی۔`, n => `Uygulamayı ${n} kez paylaştın.`],
+  shCopied: ['تم نسخ الرابط. الصقه في واتساب أو في رسالة لأهلك وأصحابك.', 'Link copied. Paste it in WhatsApp or a message to your family and friends.', 'Lien copié. Collez-le dans WhatsApp ou un message à vos proches.', 'لنک کاپی ہو گیا۔ اسے واٹس ایپ یا میسج میں اپنے گھر والوں اور دوستوں کو بھیجیں۔', 'Bağlantı kopyalandı. WhatsApp’a veya bir mesaja yapıştırıp aile ve arkadaşlarına gönder.'],
+  shHadith: ['', '“Whoever guides someone to good gets a reward like the one who does it.”', '« Celui qui guide vers un bien a la même récompense que celui qui le fait. »', '“جو کسی کو نیکی کی راہ دکھائے، اسے اس پر عمل کرنے والے جتنا اجر ملتا ہے۔”', '“Bir hayra vesile olan, onu yapan kadar sevap alır.”'],
+  shOk: ['تم', 'OK', 'OK', 'ٹھیک ہے', 'Tamam'],
   privacy: ['سياسة الخصوصية · Privacy', 'Privacy policy', 'Politique de confidentialité', 'رازداری کی پالیسی · Privacy', 'Gizlilik politikası'],
   loadErr: ['⚠️ تعذّر التحميل. تحقق من الإنترنت.', '⚠️ Could not load. Check your internet.', '⚠️ Chargement impossible. Vérifiez Internet.',
     '⚠️ لوڈ نہیں ہو سکا۔ انٹرنیٹ چیک کریں۔', '⚠️ Yüklenemedi. İnternetinizi kontrol edin.'],
@@ -1347,3 +1356,31 @@ if (/(^|\.)laithissa\.online$/.test(location.hostname)) {
 // Keep the chosen translation on the phone too (the Quran text and tafsir are saved when the app installs).
 $('trSel').addEventListener('change', () => edition($('trSel').value).catch(() => {}));
 if ($('trSel').value !== 'none') edition($('trSel').value).catch(() => {});
+
+// ---------- Share the app ----------
+// Opens the phone's share menu (WhatsApp, Messages...). Where there is none, the message is copied instead.
+// Then a thank-you with the hadith «مَن دَلَّ على خيرٍ فله مثلُ أجرِ فاعلِه» and how many times this phone shared.
+// The count stays on this phone only. No points: only Allah counts the reward.
+const SHARE_WEB = 'https://www.laithissa.online';
+const SHARE_IOS = 'https://apps.apple.com/app/id6833301011';
+function shareThanks(copied) {
+  const n = (parseInt(store.get('shares'), 10) || 0) + 1;
+  store.set('shares', n);
+  $('shareBox').dir = rtlLang() ? 'rtl' : 'ltr'; $('shareBox').lang = L;
+  $('shMsg').textContent = (copied ? loc('shCopied') + ' ' : '') + loc('shCount', n);
+  $('shareBox').hidden = false;
+  $('shOk').focus();
+}
+$('shareBtn').onclick = async () => {
+  const text = loc('shText') + '\n' + SHARE_WEB + '\n\n' + loc('shIos') + '\n' + SHARE_IOS +
+    '\n\n«مَن دَلَّ على خيرٍ فله مثلُ أجرِ فاعلِه» (رواه مسلم)';
+  if (navigator.share) {
+    try { await navigator.share({ title: loc('title'), text }); shareThanks(false); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }   // closed the menu: nothing shared
+  }
+  try { await navigator.clipboard.writeText(text); shareThanks(true); }
+  catch (e) { shareThanks(false); $('shMsg').textContent = SHARE_WEB; }   // nothing worked: show the link to copy by hand
+};
+$('shOk').onclick = () => { $('shareBox').hidden = true; };
+$('shareBox').onclick = e => { if (e.target === $('shareBox')) $('shareBox').hidden = true; };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('shareBox').hidden) $('shareBox').hidden = true; });

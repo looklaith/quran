@@ -126,6 +126,16 @@ button{border-radius:999px}
   background:color-mix(in srgb,var(--panel) 88%,transparent);box-shadow:0 2px 8px rgba(0,0,0,.2);display:none}
 @media (hover:hover) and (pointer:fine){#fsTop{display:inline-flex;align-items:center;justify-content:center}}
 body.noFs #fsTop,body.noFs .fsItem{display:none!important}
+#shareBox{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+#shareBox[hidden]{display:none}
+#shareBox .card{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:18px 20px;max-width:340px;width:100%;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+#shareBox b{font-size:1.25rem;color:var(--accent)}
+#shareBox p{margin:10px 0;line-height:1.6}
+#shareBox .hadith{font-family:inherit;font-size:1.15rem}
+#shareBox .hadith small{display:block;opacity:.7;font-size:.8rem}
+#shareBox .tr:empty{display:none}
+#shareBox .tr{font-size:.9rem;opacity:.85}
+#shareBox #shOk{margin-top:6px;padding:8px 28px;border-radius:20px;border:none;background:var(--accent);color:var(--bg);font-size:1rem;cursor:pointer}
 #fontBtns #menuBtn{width:62px;height:62px;font-size:1.6rem;background:var(--accent);color:var(--bg);border:3px solid var(--page);box-shadow:0 3px 12px rgba(0,0,0,.3);transition:transform .25s}
 body.menu #fontBtns #menuBtn{transform:rotate(90deg)}
 /* Laptop / desktop: the outer edge of each page turns it with a mouse click, like taking hold of a page. */
@@ -263,10 +273,21 @@ body.tj #legend.show{display:block}
     <label class="it"><button id="theme" data-tt="colors" title="الألوان">◐</button><span data-t="colors">الألوان</span></label>
     <label class="it"><button id="vl" data-tt="vlT" title="لغة الصوت">ع</button><span data-t="vl">اللغة</span></label>
   </div>
-  <div class="row fsItem">
-    <label class="it"><button id="fsMenu" class="fsBtn" title="ملء الشاشة (F)">⛶</button><span>ملء الشاشة</span></label>
+  <div class="row">
+    <label class="it fsItem"><button id="fsMenu" class="fsBtn" title="ملء الشاشة (F)">⛶</button><span>ملء الشاشة</span></label>
+    <label class="it"><button id="shareBtn" data-tt="shareT" title="شارك التطبيق مع أهلك وأصحابك">📤</button><span data-t="share">شارك</span></label>
   </div>
 </nav>
+<!-- After sharing: a thank-you with the hadith about guiding others to good. -->
+<div id="shareBox" role="dialog" aria-modal="true" aria-labelledby="shTitle" hidden>
+  <div class="card">
+    <b id="shTitle" data-t="shThanks">جزاك الله خيرًا 🤍</b>
+    <p id="shMsg"></p>
+    <p class="hadith">«مَن دَلَّ على خيرٍ فله مثلُ أجرِ فاعلِه»<small>رواه مسلم</small></p>
+    <p id="shHadith" class="tr" data-t="shHadith"></p>
+    <button id="shOk" data-t="shOk">تم</button>
+  </div>
+</div>
 
 <section id="sheet">
   <div class="row"><b id="ref"></b>
