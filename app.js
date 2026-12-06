@@ -225,6 +225,69 @@ function joinAcrossTags(html) {
   }
   return out.join('');
 }
+// Tajweed mode draws the MUSHAF's own word (the same letters and marks as without tajweed) and only takes
+// the colours from Quran.com, letter by letter. Quran.com spells some words differently (قَلِيلاً with an
+// invisible joiner instead of the Mushaf's قَلِيلٗا), which the Mushaf font draws broken: the lam-alif came
+// apart and the pause sign floated. Checked on all 604 pages: same coloured letters as Quran.com, same text as the Mushaf.
+const TJ_MARK = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF]/;
+const TJ_IGNORE = /[\u200B-\u200F\u2060]/;
+const normL = c => 'أإآٱٲٳ'.includes(c) ? 'ا' : 'ىیئٮ'.includes(c) ? 'ي' : c === 'ؤ' ? 'و' : c === 'ۥ' ? 'و' : c === 'ۦ' ? 'ي' : c;
+// open tanween as the Mushaf font writes it (\u0657 \u065E \u0656, or U+08F0-08F2) = the plain tanween Quran.com uses
+const normM = c => ({ '\u0657': '\u064B', '\u065E': '\u064C', '\u0656': '\u064D', '\u08F0': '\u064B', '\u08F1': '\u064C', '\u08F2': '\u064D' })[c] || c;
+function tjParts(html) {               // -> letters [{c, cls}] and marks [{c, cls}] of a tajweed word
+  const letters = [], marks = [];
+  const stack = [];                    // tags can be nested: <madda_normal><custom-alef-maksora>ٰ</…></…>
+  let cls = null;
+  for (const part of html.split(/(<[^>]+>)/)) {
+    if (!part) continue;
+    if (part[0] === '<') {
+      const m = part.match(/^<tajweed class="([a-z_-]+)">$/);
+      if (m) stack.push(m[1]); else stack.pop();
+      cls = stack.filter(c => c !== 'custom-alef-maksora').pop() || null;
+      continue;
+    }
+    for (const c of part) {
+      if (TJ_IGNORE.test(c) || c === ' ' || c === 'ـ') continue;
+      if (TJ_MARK.test(c)) marks.push({ c: normM(c), cls }); else letters.push({ c: normL(c), cls });
+    }
+  }
+  return { letters, marks };
+}
+function tjOnMushaf(mw, html) {
+  const { letters: tl, marks: tm } = tjParts(html);
+  // clusters of the Mushaf word: a base character + its marks
+  const cl = [];
+  for (const c of mw) {
+    if (TJ_MARK.test(c) && cl.length) cl[cl.length - 1].m.push(c);
+    else cl.push({ b: c, m: [] });
+  }
+  const ml = cl.map((x, i) => ({ i, c: normL(x.b) })).filter(x => x.c !== ' ' && x.c !== 'ـ' && !TJ_IGNORE.test(x.c));
+  // longest common subsequence of letters
+  const n = ml.length, k = tl.length, D = Array.from({ length: n + 1 }, () => new Uint16Array(k + 1));
+  for (let a = n - 1; a >= 0; a--) for (let b = k - 1; b >= 0; b--)
+    D[a][b] = ml[a].c === tl[b].c ? D[a + 1][b + 1] + 1 : Math.max(D[a + 1][b], D[a][b + 1]);
+  const cls = new Array(cl.length).fill(null);
+  for (let a = 0, b = 0; a < n && b < k;) {
+    if (ml[a].c === tl[b].c) { cls[ml[a].i] = tl[b].cls; a++; b++; }
+    else if (D[a + 1][b] >= D[a][b + 1]) a++; else b++;
+  }
+  // A letter with no colour takes the colour of its TANWEEN (in the Mushaf the tanween sits on the letter
+  // before the alif: قَلِيلٗا, Quran.com writes قَلِيلاً), or of its small madd alif (ـٰ). Other marks have no colour of their own.
+  let p = 0;
+  cl.forEach((x, i) => x.m.forEach(c => {
+    const t = normM(c);
+    if (!/[ً-ٍٰ]/.test(t)) return;     // tanween, and the small alif of a madd (مِيثَٰقَ)
+    for (let q = p; q < tm.length; q++) if (tm[q].c === t) { p = q + 1; if (!cls[i] && tm[q].cls) cls[i] = tm[q].cls; break; }
+  }));
+  let out = '', cur = null;
+  cl.forEach((x, i) => {
+    const c = x.b === ' ' ? null : cls[i];
+    if (c !== cur) { if (cur) out += '</tajweed>'; if (c) out += `<tajweed class="${c}">`; cur = c; }
+    out += esc(x.b + x.m.join(''));
+  });
+  if (cur) out += '</tajweed>';
+  return out;
+}
 // Tajweed words for a page as [["line:verseId", raw], ...]. Saved copies in data/tj/ work with no internet
 // (built from api.quran.com); if one is missing, ask quran.com directly.
 function tajweedRows(p) {
@@ -377,7 +440,8 @@ function pageHTML({ p, ayahs, lines, surahs, tj }, off) {
           if (acc.length && /^[ۖ-ۭ]+$/.test(w)) acc[acc.length - 1] += ' ' + w; else acc.push(w);
           return acc;
         }, []);
-        tw = tw.map((w, j) => { w = joinAcrossTags(w); return qw[j] && qw[j].includes('ۤ') ? `<span class="ovl">${w}</span>` : w; }).join(' ');
+        const same = qw.length === tw.length;          // word for word: colour the Mushaf's own words
+        tw = tw.map((w, j) => { w = joinAcrossTags(same ? tjOnMushaf(qw[j], w) : w); return qw[j] && qw[j].includes('ۤ') ? `<span class="ovl">${w}</span>` : w; }).join(' ');
       }
       const t = (tw || esc(words)).replace(/ ([ۖ-ۜ]+)(?= |$)/g, '$1');
       // Al-Fatihah: ayah 1 IS the Bismillah; it stays unnumbered and the numbering shifts by one.
