@@ -1643,18 +1643,53 @@ function rcHelp() {
   R.pos++; R.tries = 0; R.unmatched = 0;
   R.helping = true;
   rcShow();
-  const done = () => {
-    if (R.helpAudio !== au) return;
+  if (x.ai < 0) { R.helping = false; if (R.on) rcListen(true); return; }
+  const token = {};
+  R.helpAudio = token;
+  rcPlayAyah(x.ai, token).then(() => {
+    if (R.helpAudio !== token) return;
     R.helpAudio = null; R.helping = false;
     if (R.on && !R.rec) { rcMsg(''); rcListen(true); }
     rcShow();
     if (R.on && R.pos >= W.length) rcNextPage();
-  };
-  const au = x.ai >= 0 ? new Audio(ayahUrl(x.ai)) : null;
-  R.helpAudio = au;
-  if (!au) { R.helpAudio = null; R.helping = false; if (R.on) rcListen(true); return; }
-  au.onended = au.onerror = done;
-  au.play().catch(done);
+  });
+}
+// The iPhone does not let a normal player start without a tap, and after a mistake there is no tap.
+// So the ayah is loaded and played through the sound channel opened at the 🎙 tap (the one the beep
+// uses). That needs a server that allows it: everyayah.com, which has every reciter of the list.
+const RC_EA = { 'ar.alafasy': 'Alafasy_128kbps', 'ar.husary': 'Husary_128kbps', 'ar.minshawi': 'Minshawy_Murattal_128kbps',
+  'ar.abdulbasitmurattal': 'Abdul_Basit_Murattal_64kbps', 'ar.abdurrahmaansudais': 'Abdurrahmaan_As-Sudais_64kbps' };
+function rcEaUrl(i) {
+  const a = S.ayahs[i], opt = $('rec').options[$('rec').selectedIndex];
+  const f = (opt && (opt.dataset.ea || RC_EA[opt.value])) || 'Alafasy_128kbps';
+  const pad = n => String(n).padStart(3, '0');
+  return `https://everyayah.com/data/${f}/${pad(a.surah.number)}${pad(a.numberInSurah)}.mp3`;
+}
+// Plays ayah i; resolves when it has ended (or was stopped). Falls back to a normal player.
+function rcPlayAyah(i, token) {
+  return new Promise(async resolve => {
+    try {
+      if (!rcAC) throw new Error('no sound channel');
+      if (rcAC.state !== 'running') {
+        await Promise.race([rcAC.resume(), new Promise(ok => setTimeout(ok, 1500))]);
+        if (rcAC.state !== 'running') throw new Error('sound channel closed');
+      }
+      const data = await (await fetch(rcEaUrl(i))).arrayBuffer();
+      const buf = await new Promise((ok, no) => rcAC.decodeAudioData(data, ok, no));
+      if (R.helpAudio !== token) return resolve();
+      const src = rcAC.createBufferSource();
+      src.buffer = buf; src.connect(rcAC.destination);
+      token.stop = () => { src.onended = null; try { src.stop(); } catch (e) {} resolve(); };
+      src.onended = () => resolve();
+      src.start();
+    } catch (e) {
+      if (R.helpAudio !== token) return resolve();
+      const au = new Audio(ayahUrl(i));
+      token.stop = () => { au.onended = au.onerror = null; au.pause(); resolve(); };
+      au.onended = au.onerror = () => resolve();
+      au.play().catch(() => resolve());
+    }
+  });
 }
 // One heard word (and the next one, to be sure before skipping words). Returns how many were used.
 function rcStep(h, la) {
@@ -1842,7 +1877,7 @@ function rcStop() {
   if (!R.on) return;
   R.on = false;
   const rec = R.rec; R.rec = null;
-  if (R.helpAudio) { const a = R.helpAudio; R.helpAudio = null; a.onended = a.onerror = null; a.pause(); }
+  if (R.helpAudio) { const a = R.helpAudio; R.helpAudio = null; if (a.stop) a.stop(); }
   R.helping = false; rcMsg('');
   if (rec) { try { rec.abort(); } catch (e) {} }
   R.flush = true; rcRun();              // use the last words heard
