@@ -121,6 +121,8 @@ const I18N = {
     (n, m, w) => (w ? `✋ «${w}» دوبارہ پڑھیں` : '✋ نمایاں لفظ دوبارہ پڑھیں') + ` (کوشش ${n} از ${m})`,
     (n, m, w) => (w ? `✋ «${w}» kelimesini tekrar oku` : '✋ İşaretli kelimeyi tekrar oku') + ` (deneme ${n}/${m})`],
   rcHelpMsg: [w => `🔁 الصواب: «${w}». استمع للآية، ثم أكمل من الكلمة التالية.`, w => `🔁 The right word: «${w}». Listen to the ayah, then go on from the next word.`, w => `🔁 Le bon mot : «${w}». Écoutez le verset, puis continuez au mot suivant.`, w => `🔁 درست لفظ: «${w}»۔ آیت سنیں، پھر اگلے لفظ سے جاری رکھیں۔`, w => `🔁 Doğrusu: «${w}». Ayeti dinle, sonra sonraki kelimeden devam et.`],
+  rcResume: ['▶ تابع', '▶ Go on', '▶ Continuer', '▶ جاری رکھیں', '▶ Devam'],
+  rcTap: ['اضغط ▶ تابع لأكمل الاستماع', 'Tap ▶ Go on so I keep listening', 'Touchez ▶ Continuer pour que j’écoute', 'سننا جاری رکھنے کے لیے ▶ دبائیں', 'Dinlemeye devam etmem için ▶ Devam’a dokun'],
   rcNet: ['التعرّف على الصوت يحتاج إنترنت.', 'Speech recognition needs the internet.', 'La reconnaissance vocale a besoin d’internet.', 'آواز پہچاننے کے لیے انٹرنیٹ چاہیے۔', 'Ses tanıma için internet gerekli.'],
   rcNote: ['يسمع التطبيق الكلمات فقط ويقارنها بالمصحف، وقد يخطئ. لا يحكم على التجويد ولا الحركات؛ يذكّرك بحكم الكلمة التالية فقط. لا يغني عن معلّم.', 'The app hears words only and compares them with the Mushaf; it can be wrong. It does not judge tajweed or harakat, it only reminds you of the next word’s rule. It does not replace a teacher.', 'L’app n’entend que les mots et les compare au Mushaf ; elle peut se tromper. Elle ne juge pas le tajwid ni les voyelles, elle rappelle seulement la règle du mot suivant. Elle ne remplace pas un enseignant.', 'ایپ صرف الفاظ سنتی ہے اور مصحف سے ملاتی ہے، غلطی ہو سکتی ہے۔ یہ تجوید یا حرکات نہیں جانچتی، صرف اگلے لفظ کا قاعدہ یاد دلاتی ہے۔ استاد کا متبادل نہیں۔', 'Uygulama yalnızca kelimeleri duyar ve Mushaf ile karşılaştırır; yanılabilir. Tecvidi ve harekeleri değerlendirmez, yalnızca sonraki kelimenin kuralını hatırlatır. Öğretmenin yerini tutmaz.'],
   privacy: ['سياسة الخصوصية · Privacy', 'Privacy policy', 'Politique de confidentialité', 'رازداری کی پالیسی · Privacy', 'Gizlilik politikası'],
@@ -1644,13 +1646,13 @@ function rcHelp() {
   const done = () => {
     if (R.helpAudio !== au) return;
     R.helpAudio = null; R.helping = false;
-    if (R.on && !R.rec) { rcMsg(''); rcListen(); }
+    if (R.on && !R.rec) { rcMsg(''); rcListen(true); }
     rcShow();
     if (R.on && R.pos >= W.length) rcNextPage();
   };
   const au = x.ai >= 0 ? new Audio(ayahUrl(x.ai)) : null;
   R.helpAudio = au;
-  if (!au) { R.helpAudio = null; R.helping = false; if (R.on) rcListen(); return; }
+  if (!au) { R.helpAudio = null; R.helping = false; if (R.on) rcListen(true); return; }
   au.onended = au.onerror = done;
   au.play().catch(done);
 }
@@ -1741,7 +1743,7 @@ function rcShow() {
   const nx = box.querySelector('.nx');
   if (nx) nx.scrollIntoView({ block: 'nearest' });
   $('rcStat').textContent = loc('rcCount', num(R.ok), num(R.mistakes.length));
-  $('rcGo').textContent = loc(R.on ? 'rcStop' : 'rcStart');
+  $('rcGo').textContent = loc(!R.on ? 'rcStart' : R.needTap ? 'rcResume' : 'rcStop');
   const next = R.on && W[R.pos];
   $('rcRule').innerHTML = next && next.cls.length
     ? next.cls.map(c => `<span><i style="background:${RC_RULES[c][0]}"></i>${esc(RC_RULES[c][1][LANGS.indexOf(L)] || RC_RULES[c][1][1])}</span>`).join('')
@@ -1766,7 +1768,15 @@ function rcSummary() {
     $('rcSum').appendChild(b);
   });
 }
-function rcListen() {
+// iPhone (Safari) lets the microphone start only right at a tap. So it starts first thing in the tap, and
+// when it cannot start again by itself (after a silence, or after the help recitation) the reader is asked
+// to tap ▶ to go on. `again` = started without a tap.
+function rcTapToGo() {
+  R.needTap = true; R.rec = null;
+  rcMsg(loc('rcTap'));
+  rcShow();
+}
+function rcListen(again) {
   const rec = new SR();
   R.rec = rec;
   rec.lang = 'ar-SA'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
@@ -1792,13 +1802,16 @@ function rcListen() {
     rcRun();
   };
   rec.onerror = e => {
-    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { rcStop(); $('rcHeard').textContent = loc('micDenied'); }
+    if (R.rec !== rec) return;
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+      if (again) rcTapToGo(); else { rcStop(); $('rcHeard').textContent = loc('micDenied'); }
+    }
     else if (e.error === 'network') { rcStop(); $('rcHeard').textContent = loc('rcNet'); }
   };
   rec.onend = () => {                // the phone stops listening after a silence: listen again
-    if (R.on && R.rec === rec) { R.flush = true; rcRun(); setTimeout(() => { if (R.on && R.rec === rec) rcListen(); }, 200); }
+    if (R.on && R.rec === rec) { R.flush = true; rcRun(); setTimeout(() => { if (R.on && R.rec === rec) rcListen(true); }, 200); }
   };
-  try { rec.start(); } catch (e) { rcStop(); $('rcHeard').textContent = loc('micErr'); }
+  try { rec.start(); } catch (e) { if (again) rcTapToGo(); else { rcStop(); $('rcHeard').textContent = loc('micErr'); } }
 }
 async function rcStart() {
   if (!SR) { $('recite').hidden = false; $('rcHeard').textContent = loc('noSR'); return; }
@@ -1807,7 +1820,10 @@ async function rcStart() {
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   const start = S.sel >= 0 ? S.sel : 0;
   if (typeof closeSheet === 'function') closeSheet();
-  Object.assign(R, { on: true, buf: [], flush: false, started: false, ok: 0, mistakes: [], shownAi: null, tries: 0, lastWrong: 0, helping: false });
+  Object.assign(R, { on: true, buf: [], flush: false, started: false, ok: 0, mistakes: [], shownAi: null, tries: 0, lastWrong: 0, helping: false, needTap: false, words: [], pos: 0 });
+  R.turning = true;                     // words heard wait until the page's words are ready
+  rcListen(false);                      // first, while still in the tap (iPhone)
+  if (!R.on) return;
   rcMsg('');
   // The sound must be allowed by this tap (iPhone): open it now, used later on a mistake.
   try { rcAC = rcAC || new (window.AudioContext || window.webkitAudioContext)(); rcAC.resume(); } catch (e) {}
@@ -1818,8 +1834,9 @@ async function rcStart() {
   $('rcGo').textContent = loc('rcStop');
   $('reciteBtn').classList.add('on');
   await rcBuild(start);
+  R.turning = false;
   rcShow();
-  rcListen();
+  rcRun();
 }
 function rcStop() {
   if (!R.on) return;
@@ -1848,7 +1865,10 @@ S.onPage = () => {
   rcBuild(0).then(() => { R.turning = false; rcShow(); rcRun(); });
 };
 $('reciteBtn').onclick = e => { e.stopPropagation(); setMenu(false); if (R.on) rcStop(); else rcStart(); };
-$('rcGo').onclick = () => { if (R.on) rcStop(); else rcStart(); };
+$('rcGo').onclick = () => {
+  if (R.on && R.needTap) { R.needTap = false; rcMsg(''); rcListen(false); rcShow(); return; }   // ▶ go on (iPhone)
+  if (R.on) rcStop(); else rcStart();
+};
 $('rcX').onclick = rcClose;
 $('rcHide').checked = store.get('rcHide') === '1';
 // Sound and "wait until fixed" are on unless the reader turned them off.
