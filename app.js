@@ -88,7 +88,6 @@ const I18N = {
   lg0: ['مد لازم: ٦ حركات', 'Necessary madd: 6 counts', 'Madd nécessaire : 6 temps', 'مدِ لازم: ۶ حرکات', 'Lazım med: 6 hareke'],
   lg1: ['مد واجب: ٤ أو ٥ حركات', 'Obligatory madd: 4 or 5 counts', 'Madd obligatoire : 4 ou 5 temps', 'مدِ واجب: ۴ یا ۵ حرکات', 'Vacip med: 4 veya 5 hareke'],
   lg2: ['مد جائز: ٢ أو ٤ أو ٦ حركات', 'Permissible madd: 2, 4 or 6 counts', 'Madd permis : 2, 4 ou 6 temps', 'مدِ جائز: ۲، ۴ یا ۶ حرکات', 'Caiz med: 2, 4 veya 6 hareke'],
-  lg3: ['مد طبيعي: حركتان', 'Natural madd: 2 counts', 'Madd naturel : 2 temps', 'مدِ طبعی: دو حرکات', 'Tabii med: 2 hareke'],
   lg4: ['غنة، إخفاء، إقلاب، إدغام بغنة', 'Ghunnah, ikhfa, iqlab, idgham with ghunnah', 'Ghunna, ikhfa, iqlab, idgham avec ghunna', 'غنہ، اخفاء، اقلاب، ادغام مع غنہ', 'Gunne, ihfa, iklab, gunneli idgam'],
   lg5: ['قلقلة', 'Qalqalah', 'Qalqala', 'قلقلہ', 'Kalkale'],
   lg7: ['تفخيم (حروف الاستعلاء والراء المفخمة)', 'Heavy letters (tafkheem) and heavy ra', 'Lettres emphatiques (tafkhim) et ra emphatique', 'تفخیم (حروفِ استعلاء اور پُر راء)', 'Kalın harfler (tefhim) ve kalın ra'],
@@ -269,7 +268,7 @@ function tjParts(html) {               // -> letters [{c, cls}] and marks [{c, c
     if (part[0] === '<') {
       const m = part.match(/^<tajweed class="([a-z_-]+)">$/);
       if (m) stack.push(m[1]); else stack.pop();
-      cls = stack.filter(c => c !== 'custom-alef-maksora').pop() || null;
+      cls = stack.filter(c => c !== 'custom-alef-maksora' && c !== 'madda_normal').pop() || null;   // natural madd: not coloured (as the printed Mushaf / Noor)
       continue;
     }
     for (const c of part) {
@@ -1515,7 +1514,6 @@ const RC_RULES = {   // tajweed class -> colour, [ar, en, fr, ur, tr]
   ham_wasl: ['#9a9a9a', ['همزة وصل: لا تُنطق عند الوصل', 'Hamzat al-wasl: silent when joined', 'Hamzat al-wasl : muette en liaison', 'ہمزۂ وصل: ملا کر پڑھیں تو نہیں پڑھا جاتا', 'Vasl hemzesi: geçişte okunmaz']],
   laam_shamsiyah: ['#9a9a9a', ['لام شمسية: لا تُنطق', 'Sun-letter lam: silent', 'Lam solaire : muet', 'لامِ شمسی: نہیں پڑھا جاتا', 'Şemsî lam: okunmaz']],
   slnt: ['#9a9a9a', ['حرف لا يُنطق', 'Silent letter', 'Lettre muette', 'یہ حرف نہیں پڑھا جاتا', 'Okunmayan harf']],
-  madda_normal: ['#c39200', ['مد طبيعي: حركتان', 'Natural madd: 2 counts', 'Madd naturel : 2 temps', 'مدِ طبعی: دو حرکات', 'Tabii med: 2 hareke']],
   madda_permissible: ['#f07c00', ['مد جائز: ٢ أو ٤ أو ٦ حركات', 'Permissible madd: 2, 4 or 6 counts', 'Madd permis : 2, 4 ou 6 temps', 'مدِ جائز: ۲، ۴ یا ۶ حرکات', 'Caiz med: 2, 4 veya 6 hareke']],
   madda_necessary: ['#8b0000', ['مد لازم: ٦ حركات', 'Necessary madd: 6 counts', 'Madd nécessaire : 6 temps', 'مدِ لازم: ۶ حرکات', 'Lazım med: 6 hareke']],
   madda_obligatory_mottasel: ['#e01e1e', ['مد واجب متصل: ٤ أو ٥ حركات', 'Connected madd: 4 or 5 counts', 'Madd attaché : 4 ou 5 temps', 'مدِ متصل: ۴ یا ۵ حرکات', 'Muttasıl med: 4 veya 5 hareke']],
