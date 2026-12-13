@@ -279,6 +279,7 @@ function tjParts(html) {               // -> letters [{c, cls}] and marks [{c, c
   return { letters, marks };
 }
 const TJ_HEAVY = 'خصضغطقظ';
+const TJ_TANWEEN = /[\u064B-\u064D\u0656\u0657\u065E\u08F0-\u08F2\u06E2\u06ED]/;   // tanween, or the small meem of iqlab (أَلِيمُۢ)
 const V_OPEN = /[ًࣰٌࣱَُٗٞ]/, V_KASR = /[ٍࣲِٖ۪]/;
 // ر is heavy with fatha/damma, light with kasra (or imala ۪). A still ر takes the vowel before it: light after
 // kasra (فِرْعَوْنَ) unless a heavy letter follows (قِرْطَاسٍ, فِرْقَةٍ); heavy after hamzat al-wasl (ٱرْجِعُوا).
@@ -323,6 +324,16 @@ function tjOnMushaf(mw, html) {
   // Idgham without ghunnah: only a ن sakinah is silent (grey). Quran.com also marks the letter that carries a
   // tanween (ظُلُمَٰتٖ) and the ل/ر it merges into: those are read, so they keep no colour.
   cl.forEach((x, i) => { if (cls[i] === 'idgham_wo_ghunnah' && x.b !== 'ن') cls[i] = null; });
+  // Quran.com marks BOTH letters of a noon/meem rule (م<َن> <ي>َقُولُ, ه<ُم> <ب>ِمُؤۡمِنِينَ, أَ<نف>ُسَهُمۡ). The printed
+  // Mushaf / Noor colour only one: ikhfa, iqlab, ikhfa shafawi -> the ن / م / tanween letter (green), not the next letter;
+  // idgham with ghunnah -> the letter it merges INTO (green, first letter of the next word), its ن grey, a tanween letter plain.
+  const first = cl.findIndex(x => x.b !== ' ' && !TJ_IGNORE.test(x.b));
+  cl.forEach((x, i) => {
+    const c = cls[i], tanw = x.m.some(m => TJ_TANWEEN.test(m));
+    if (c === 'ikhafa' || c === 'ikhfa' || c === 'iqlab') { if (x.b !== 'ن' && !tanw) cls[i] = null; }
+    else if (c === 'ikhafa_shafawi' || c === 'ikhfa_shafawi') { if (x.b !== 'م') cls[i] = null; }
+    else if (c === 'idgham_ghunnah' && i !== first) cls[i] = x.b === 'ن' ? 'slnt' : null;
+  });
   // Tafkheem (heavy letters), as the printed tajweed Mushaf and Noor show it: خ ص ض غ ط ق ظ always, and a heavy ر.
   // Quran.com has no class for it. A letter that already has a rule keeps it.
   cl.forEach((x, i) => { if (!cls[i] && (TJ_HEAVY.includes(x.b) || (x.b === 'ر' && raHeavy(cl, i)))) cls[i] = 'tafkheem'; });
