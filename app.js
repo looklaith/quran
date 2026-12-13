@@ -91,6 +91,7 @@ const I18N = {
   lg3: ['مد طبيعي: حركتان', 'Natural madd: 2 counts', 'Madd naturel : 2 temps', 'مدِ طبعی: دو حرکات', 'Tabii med: 2 hareke'],
   lg4: ['غنة، إخفاء، إقلاب، إدغام بغنة', 'Ghunnah, ikhfa, iqlab, idgham with ghunnah', 'Ghunna, ikhfa, iqlab, idgham avec ghunna', 'غنہ، اخفاء، اقلاب، ادغام مع غنہ', 'Gunne, ihfa, iklab, gunneli idgam'],
   lg5: ['قلقلة', 'Qalqalah', 'Qalqala', 'قلقلہ', 'Kalkale'],
+  lg7: ['تفخيم (حروف الاستعلاء والراء المفخمة)', 'Heavy letters (tafkheem) and heavy ra', 'Lettres emphatiques (tafkhim) et ra emphatique', 'تفخیم (حروفِ استعلاء اور پُر راء)', 'Kalın harfler (tefhim) ve kalın ra'],
   lg6: ['لا يُنطق، إدغام بلا غنة', 'Not pronounced, idgham without ghunnah', 'Non prononcé, idgham sans ghunna', 'نہیں پڑھا جاتا، ادغام بلا غنہ', 'Okunmaz, gunnesiz idgam'],
   search: ['ابحث عن سورة...', 'Search for a surah...', 'Chercher une sourate...', 'سورت تلاش کریں...', 'Sure ara...'],
   shareT: ['شارك التطبيق مع أهلك وأصحابك', 'Share the app with family and friends', 'Partager l’app avec vos proches', 'ایپ اپنے گھر والوں اور دوستوں کو بھیجیں', 'Uygulamayı aile ve arkadaşlarınla paylaş'],
@@ -278,6 +279,21 @@ function tjParts(html) {               // -> letters [{c, cls}] and marks [{c, c
   }
   return { letters, marks };
 }
+const TJ_HEAVY = 'خصضغطقظ';
+const V_OPEN = /[ًࣰٌࣱَُٗٞ]/, V_KASR = /[ٍࣲِٖ۪]/;
+// ر is heavy with fatha/damma, light with kasra (or imala ۪). A still ر takes the vowel before it: light after
+// kasra (فِرْعَوْنَ) unless a heavy letter follows (قِرْطَاسٍ, فِرْقَةٍ); heavy after hamzat al-wasl (ٱرْجِعُوا).
+function raHeavy(cl, i) {
+  const m = cl[i].m.join('');
+  if (V_KASR.test(m)) return false;
+  if (V_OPEN.test(m)) return true;
+  for (let j = i - 1; j >= 0; j--) {
+    const pm = cl[j].m.join('');
+    if (V_KASR.test(pm)) { const n = cl[i + 1]; return !!(n && TJ_HEAVY.includes(n.b)); }
+    if (V_OPEN.test(pm)) return true;
+  }
+  return true;
+}
 function tjOnMushaf(mw, html) {
   const { letters: tl, marks: tm } = tjParts(html);
   // clusters of the Mushaf word: a base character + its marks
@@ -302,8 +318,15 @@ function tjOnMushaf(mw, html) {
   cl.forEach((x, i) => x.m.forEach(c => {
     const t = normM(c);
     if (!/[ً-ٍٰ]/.test(t)) return;     // tanween, and the small alif of a madd (مِيثَٰقَ)
-    for (let q = p; q < tm.length; q++) if (tm[q].c === t) { p = q + 1; if (!cls[i] && tm[q].cls) cls[i] = tm[q].cls; break; }
+    // a tanween merged WITHOUT ghunnah (ظُلُمَٰتٖ لَّا) is silent, but its letter is read: do not grey the letter
+    for (let q = p; q < tm.length; q++) if (tm[q].c === t) { p = q + 1; if (!cls[i] && tm[q].cls && tm[q].cls !== 'idgham_wo_ghunnah') cls[i] = tm[q].cls; break; }
   }));
+  // Idgham without ghunnah: only a ن sakinah is silent (grey). Quran.com also marks the letter that carries a
+  // tanween (ظُلُمَٰتٖ) and the ل/ر it merges into: those are read, so they keep no colour.
+  cl.forEach((x, i) => { if (cls[i] === 'idgham_wo_ghunnah' && x.b !== 'ن') cls[i] = null; });
+  // Tafkheem (heavy letters), as the printed tajweed Mushaf and Noor show it: خ ص ض غ ط ق ظ always, and a heavy ر.
+  // Quran.com has no class for it. A letter that already has a rule keeps it.
+  cl.forEach((x, i) => { if (!cls[i] && (TJ_HEAVY.includes(x.b) || (x.b === 'ر' && raHeavy(cl, i)))) cls[i] = 'tafkheem'; });
   // Lam + alif is ONE shape (لا). Chrome keeps it joined across two colours, but iPhone Safari/WebKit breaks it
   // into ل and ا (أَلَآ on page 3), so the lam and its alif always share one colour: the alif's, else the lam's.
   cl.forEach((x, i) => {
@@ -1497,7 +1520,7 @@ const RC_RULES = {   // tajweed class -> colour, [ar, en, fr, ur, tr]
   madda_necessary: ['#8b0000', ['مد لازم: ٦ حركات', 'Necessary madd: 6 counts', 'Madd nécessaire : 6 temps', 'مدِ لازم: ۶ حرکات', 'Lazım med: 6 hareke']],
   madda_obligatory_mottasel: ['#e01e1e', ['مد واجب متصل: ٤ أو ٥ حركات', 'Connected madd: 4 or 5 counts', 'Madd attaché : 4 ou 5 temps', 'مدِ متصل: ۴ یا ۵ حرکات', 'Muttasıl med: 4 veya 5 hareke']],
   madda_obligatory_monfasel: ['#e01e1e', ['مد منفصل: ٤ أو ٥ حركات', 'Separated madd: 4 or 5 counts', 'Madd séparé : 4 ou 5 temps', 'مدِ منفصل: ۴ یا ۵ حرکات', 'Munfasıl med: 4 veya 5 hareke']],
-  qalaqah: ['#2f6fd0', ['قلقلة: اقلقل الحرف الساكن', 'Qalqalah: bounce the still letter', 'Qalqala : faire rebondir la lettre', 'قلقلہ: ساکن حرف کو جنبش دیں', 'Kalkale: sakin harfi titret']],
+  qalaqah: ['#1a96d4', ['قلقلة: اقلقل الحرف الساكن', 'Qalqalah: bounce the still letter', 'Qalqala : faire rebondir la lettre', 'قلقلہ: ساکن حرف کو جنبش دیں', 'Kalkale: sakin harfi titret']],
   ikhafa: ['#16a34a', ['إخفاء: غنة بمقدار حركتين', 'Ikhfa: hidden noon, ghunnah 2 counts', 'Ikhfa : noun cachée, ghunna 2 temps', 'اخفاء: غنہ دو حرکات', 'İhfa: gunne 2 hareke']],
   ikhafa_shafawi: ['#16a34a', ['إخفاء شفوي: غنة حركتان', 'Lip ikhfa: ghunnah 2 counts', 'Ikhfa labial : ghunna 2 temps', 'اخفاءِ شفوی: غنہ دو حرکات', 'İhfa-i şefevî: gunne 2 hareke']],
   iqlab: ['#16a34a', ['إقلاب: تُقلب النون ميمًا مع غنة', 'Iqlab: noon becomes meem, with ghunnah', 'Iqlab : la noun devient mim, avec ghunna', 'اقلاب: نون میم بن جاتا ہے، غنہ کے ساتھ', 'İklab: nun mim olur, gunneli']],
