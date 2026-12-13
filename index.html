@@ -220,17 +220,21 @@ body.menu #fontBtns #menuBtn{transform:rotate(90deg)}
 
 /* ---- tajweed colors (only when the switch is on) ---- */
 .text tajweed{color:inherit}
-body.tj .text tajweed.ham_wasl,body.tj .text tajweed.slnt,body.tj .text tajweed.laam_shamsiyah{color:#9a9a9a}
-body.tj .text tajweed.madda_normal{color:#d4571a}
-body.tj .text tajweed.madda_permissible{color:#e08a00}
-body.tj .text tajweed.madda_necessary,body.tj .text tajweed.madda_obligatory,body.tj .text tajweed.madda_obligatory_monfasel,body.tj .text tajweed.madda_obligatory_mottasel{color:#b3201f}
+/* colours of the printed tajweed Mushaf (Dar Al-Maarifah): dark red 6, red 4-5, orange 2/4/6, gold 2, green ghunnah, grey silent, blue qalqalah */
+body.tj .text tajweed.ham_wasl,body.tj .text tajweed.slnt,body.tj .text tajweed.laam_shamsiyah,body.tj .text tajweed.idgham_wo_ghunnah,body.tj .text tajweed.idgham_mutajanisayn,body.tj .text tajweed.idgham_mutaqaribayn{color:#9a9a9a}
+body.tj .text tajweed.madda_normal{color:#c39200}
+body.tj .text tajweed.madda_permissible{color:#f07c00}
+body.tj .text tajweed.madda_obligatory,body.tj .text tajweed.madda_obligatory_monfasel,body.tj .text tajweed.madda_obligatory_mottasel{color:#e01e1e}
+body.tj .text tajweed.madda_necessary{color:#8b0000}
 body.tj .text tajweed.qalaqah{color:#2f6fd0}
-body.tj .text tajweed.ikhfa_shafawi,body.tj .text tajweed.ikhfa,body.tj .text tajweed.ikhafa_shafawi,body.tj .text tajweed.ikhafa{color:#c2307a}
-body.tj .text tajweed.iqlab{color:#1a9aa0}
-body.tj .text tajweed.idgham_ghunnah,body.tj .text tajweed.idgham_wo_ghunnah,body.tj .text tajweed.idgham_shafawi,body.tj .text tajweed.idgham_mutajanisayn,body.tj .text tajweed.idgham_mutaqaribayn{color:#2e9b4d}
-body.tj .text tajweed.ghunnah{color:#e0457b}
+body.tj .text tajweed.ghunnah,body.tj .text tajweed.ikhfa,body.tj .text tajweed.ikhafa,body.tj .text tajweed.ikhfa_shafawi,body.tj .text tajweed.ikhafa_shafawi,body.tj .text tajweed.iqlab,body.tj .text tajweed.idgham_ghunnah,body.tj .text tajweed.idgham_shafawi{color:#16a34a}
 body.dark.tj .text tajweed.qalaqah{color:#6aa3ff}
 body.night.tj .text tajweed.qalaqah{color:#7fb0ff}
+body.dark.tj .text tajweed.madda_necessary,body.night.tj .text tajweed.madda_necessary{color:#d23c3c}
+body.dark.tj .text tajweed.madda_obligatory,body.dark.tj .text tajweed.madda_obligatory_monfasel,body.dark.tj .text tajweed.madda_obligatory_mottasel,body.night.tj .text tajweed.madda_obligatory,body.night.tj .text tajweed.madda_obligatory_monfasel,body.night.tj .text tajweed.madda_obligatory_mottasel{color:#ff7a6b}
+body.dark.tj .text tajweed.madda_normal{color:#e0b84a}
+body.night.tj .text tajweed.madda_normal{color:#ffe14d}
+body.dark.tj .text tajweed.ghunnah,body.dark.tj .text tajweed.ikhfa,body.dark.tj .text tajweed.ikhafa,body.dark.tj .text tajweed.ikhfa_shafawi,body.dark.tj .text tajweed.ikhafa_shafawi,body.dark.tj .text tajweed.iqlab,body.dark.tj .text tajweed.idgham_ghunnah,body.dark.tj .text tajweed.idgham_shafawi,body.night.tj .text tajweed.ghunnah,body.night.tj .text tajweed.ikhfa,body.night.tj .text tajweed.ikhafa,body.night.tj .text tajweed.ikhfa_shafawi,body.night.tj .text tajweed.ikhafa_shafawi,body.night.tj .text tajweed.iqlab,body.night.tj .text tajweed.idgham_ghunnah,body.night.tj .text tajweed.idgham_shafawi{color:#4cc46f}
 #legend{display:none;margin-top:10px;font-size:.9rem;line-height:2}
 body.tj #legend.show{display:block}
 #legend i{display:inline-block;width:.9em;height:.9em;border-radius:50%;vertical-align:middle;margin-inline:4px 4px}
@@ -394,15 +398,13 @@ body.tj #legend.show{display:block}
     <button id="awakeBtn" aria-pressed="true">☀ إبقاء الشاشة مضاءة: تشغيل</button>
     <button id="lgBtn" style="display:none" data-t="legendBtn">دليل الألوان</button>
     <div id="legend">
-      <div><i style="background:#d4571a"></i><span data-t="lg0">مد طبيعي</span></div>
-      <div><i style="background:#e08a00"></i><span data-t="lg1">مد جائز</span></div>
-      <div><i style="background:#b3201f"></i><span data-t="lg2">مد لازم / واجب</span></div>
-      <div><i style="background:#2f6fd0"></i><span data-t="lg3">قلقلة</span></div>
-      <div><i style="background:#c2307a"></i><span data-t="lg4">إخفاء</span></div>
-      <div><i style="background:#1a9aa0"></i><span data-t="lg5">إقلاب</span></div>
-      <div><i style="background:#2e9b4d"></i><span data-t="lg6">إدغام</span></div>
-      <div><i style="background:#e0457b"></i><span data-t="lg7">غنة</span></div>
-      <div><i style="background:#9a9a9a"></i><span data-t="lg8">لا يُنطق</span></div>
+      <div><i style="background:#8b0000"></i><span data-t="lg0">مد لازم: ٦ حركات</span></div>
+      <div><i style="background:#e01e1e"></i><span data-t="lg1">مد واجب: ٤ أو ٥ حركات</span></div>
+      <div><i style="background:#f07c00"></i><span data-t="lg2">مد جائز: ٢ أو ٤ أو ٦ حركات</span></div>
+      <div><i style="background:#c39200"></i><span data-t="lg3">مد طبيعي: حركتان</span></div>
+      <div><i style="background:#16a34a"></i><span data-t="lg4">غنة، إخفاء، إقلاب، إدغام بغنة</span></div>
+      <div><i style="background:#2f6fd0"></i><span data-t="lg5">قلقلة</span></div>
+      <div><i style="background:#9a9a9a"></i><span data-t="lg6">لا يُنطق، إدغام بلا غنة</span></div>
     </div>
     <input id="q" data-tp="search" placeholder="ابحث عن سورة...">
   </div>
