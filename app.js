@@ -225,8 +225,14 @@ function marksWithLetter(html) {
   do { prev = html; html = html.replace(TAG_MARKS, '$2$1'); } while (html !== prev);
   return html;
 }
+// Lam + alif is one shape (لا); a colour change between them breaks it on iPhone (a ZWJ cannot fix that one).
+// Words drawn from Quran.com's own spelling: move the colour change so the lam goes with its alif.
+const LA_M = '(' + ZWJ_MARK.source + '*)', LA_A = '([اأإآٱ]' + ZWJ_MARK.source + '*)';
+const LA_INTO = new RegExp('ل' + LA_M + '((?:</tajweed>)?<tajweed class="[a-z_-]+">)(?=[اأإآٱ])', 'g'),   // ل|[x:ا  -> [x:لا
+      LA_OUT = new RegExp('ل' + LA_M + '</tajweed>' + LA_A, 'g');                                       // [x:ل]ا  -> [x:لا]
+const keepLamAlif = html => html.replace(LA_INTO, '$2ل$1').replace(LA_OUT, 'ل$1$2</tajweed>');
 function joinAcrossTags(html) {
-  html = marksWithLetter(html);
+  html = keepLamAlif(marksWithLetter(html));
   const out = [];
   let lastBase = null, pending = -1;                 // pending: where the tag(s) of a colour change start in `out`
   for (const part of html.split(/(<[^>]+>)/)) {
@@ -300,6 +306,13 @@ function tjOnMushaf(mw, html) {
     if (!/[ً-ٍٰ]/.test(t)) return;     // tanween, and the small alif of a madd (مِيثَٰقَ)
     for (let q = p; q < tm.length; q++) if (tm[q].c === t) { p = q + 1; if (!cls[i] && tm[q].cls) cls[i] = tm[q].cls; break; }
   }));
+  // Lam + alif is ONE shape (لا). Chrome keeps it joined across two colours, but iPhone Safari/WebKit breaks it
+  // into ل and ا (أَلَآ on page 3), so the lam and its alif always share one colour: the alif's, else the lam's.
+  cl.forEach((x, i) => {
+    const y = cl[i + 1];
+    if (x.b !== 'ل' || !y || !'اأإآٱ'.includes(y.b) || cls[i] === cls[i + 1]) return;
+    cls[i] = cls[i + 1] = cls[i + 1] || cls[i];
+  });
   let out = '', cur = null;
   cl.forEach((x, i) => {
     const c = x.b === ' ' ? null : cls[i];
