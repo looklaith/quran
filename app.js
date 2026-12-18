@@ -1227,7 +1227,7 @@ $('lgBtn').onclick = () => {
 // ---------- Theme & font ----------
 // ◐ opens a row of colour swatches; each swatch shows that theme's page colour inside its frame colour.
 // [name, page colour, frame colour] — keep in step with the body.<name> colours in index.html.
-const THEMES = [['light', '#fffdf7', '#b08a4f'], ['sepia', '#f7ecd3', '#9c7433'], ['green', '#f5faf4', '#4f8a5f'],
+const THEMES = [['light', '#fffdf7', '#8e2b35'], ['sepia', '#f7ecd3', '#9c7433'], ['green', '#f5faf4', '#4f8a5f'],
   ['blue', '#f6f9fd', '#4b79a8'], ['rose', '#fdf7f8', '#b36b7c'], ['dark', '#1f1f36', '#8f7650'], ['night', '#0d0d0d', '#6e5a2c']];
 const themes = THEMES.map(t => t[0]);
 function setTheme(t) {
