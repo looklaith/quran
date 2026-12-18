@@ -11,7 +11,7 @@ const SURAHS = 'الفاتحة,البقرة,آل عمران,النساء,الم�
 
 const RECITERS = ['ar.alafasy', 'ar.husary', 'ar.minshawi', 'ar.abdulbasitmurattal', 'ar.abdurrahmaansudais', 'ar.aymansowaid', 'ar.mahermuaiqly'];
 const TRANSLATIONS = ['en.sahih', 'fr.hamidullah', 'ur.jalandhry', 'tr.diyanet', 'none'];
-const THEMES = ['light', 'dark', 'night'];
+const THEMES = ['light', 'sepia', 'green', 'blue', 'rose', 'dark', 'night'];
 const ACTIONS = ['answer', 'goto_surah', 'goto_page', 'next_page', 'prev_page', 'tajweed', 'reciter',
   'translation', 'theme', 'font', 'play', 'stop'];
 
@@ -159,7 +159,7 @@ module.exports = async (req, res) => {
     '- "tajweed": value = true or false (turn tajweed colors on or off).\n' +
     '- "reciter": value is one of ' + RECITERS.join(', ') + ' (alafasy = Mishary Alafasy, husary = Al-Husary, minshawi = Al-Minshawi, abdulbasitmurattal = Abdul Basit, abdurrahmaansudais = Al-Sudais, aymansowaid = Ayman Suwaid, mahermuaiqly = Maher Al-Muaiqly).\n' +
     '- "translation": value is one of ' + TRANSLATIONS.join(', ') + ' (none = no translation).\n' +
-    '- "theme": value is light, dark or night.\n' +
+    '- "theme": value is light, sepia (cream), green, blue, rose (pink), dark or night.\n' +
     '- "font": value is up or down (bigger or smaller text).\n' +
     '- "play" / "stop": start or stop the recitation. No value.\n' +
     '- "answer": for any question about the selected ayah, and for anything you cannot or should not do. No value.\n' +

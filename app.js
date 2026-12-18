@@ -41,6 +41,13 @@ const I18N = {
   turnT: ['طريقة تقليب الصفحات', 'Page turn style', 'Façon de tourner les pages', 'صفحہ پلٹنے کا انداز', 'Sayfa çevirme şekli'],
   turn: ['التقليب', 'Turning', 'Tourner', 'پلٹنا', 'Çevirme'],
   colors: ['الألوان', 'Colours', 'Couleurs', 'رنگ', 'Renkler'],
+  th_light: ['فاتح', 'Light', 'Clair', 'ہلکا', 'Açık'],
+  th_sepia: ['كريمي', 'Cream', 'Crème', 'کریم', 'Krem'],
+  th_green: ['أخضر', 'Green', 'Vert', 'سبز', 'Yeşil'],
+  th_blue: ['أزرق', 'Blue', 'Bleu', 'نیلا', 'Mavi'],
+  th_rose: ['وردي', 'Rose', 'Rose', 'گلابی', 'Pembe'],
+  th_dark: ['داكن', 'Dark', 'Sombre', 'گہرا', 'Koyu'],
+  th_night: ['ليلي', 'Night', 'Nuit', 'رات', 'Gece'],
   vlT: ['لغة الصوت', 'Voice language', 'Langue de la voix', 'آواز کی زبان', 'Ses dili'],
   vl: ['اللغة', 'Voice', 'Voix', 'آواز', 'Ses'],
   fs: ['ملء الشاشة', 'Full screen', 'Plein écran', 'پوری اسکرین', 'Tam ekran'],
@@ -1218,15 +1225,30 @@ $('lgBtn').onclick = () => {
 };
 
 // ---------- Theme & font ----------
-const themes = ['light', 'dark', 'night'];
+// ◐ opens a row of colour swatches; each swatch shows that theme's page colour inside its frame colour.
+// [name, page colour, frame colour] — keep in step with the body.<name> colours in index.html.
+const THEMES = [['light', '#fffdf7', '#b08a4f'], ['sepia', '#f7ecd3', '#9c7433'], ['green', '#f5faf4', '#4f8a5f'],
+  ['blue', '#f6f9fd', '#4b79a8'], ['rose', '#fdf7f8', '#b36b7c'], ['dark', '#1f1f36', '#8f7650'], ['night', '#0d0d0d', '#6e5a2c']];
+const themes = THEMES.map(t => t[0]);
 function setTheme(t) {
+  if (!themes.includes(t)) t = 'light';
   const keep = ['menu', 'tj'].filter(c => document.body.classList.contains(c));
   document.body.className = [t, ...keep].join(' ');
   store.set('theme', t);
+  document.querySelectorAll('#thRow button').forEach(b => {
+    const on = b.dataset.th === t;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on);
+  });
 }
+$('thRow').innerHTML = THEMES.map(([n, p, f]) =>
+  `<label class="it"><button data-th="${n}" data-tt="th_${n}" style="--sw-p:${p};--sw-f:${f}"></button><span data-t="th_${n}"></span></label>`).join('');
+$('thRow').onclick = e => { const b = e.target.closest('button[data-th]'); if (b) setTheme(b.dataset.th); };
 $('theme').onclick = () => {
-  const cur = themes.find(t => document.body.classList.contains(t)) || 'light';
-  setTheme(themes[(themes.indexOf(cur) + 1) % 3]);
+  const r = $('thRow');
+  r.hidden = !r.hidden;
+  $('theme').setAttribute('aria-expanded', !r.hidden);
+  if (!r.hidden) r.scrollIntoView({ block: 'nearest' });   // a short sideways phone: the menu scrolls to show it
 };
 let fs = parseFloat(store.get('fs2')) || 1.9;      // fs2: sizes are now relative to the fitted page
 function setFont(v) {
