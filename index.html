@@ -271,15 +271,19 @@ body.tj #legend.show{display:block}
 @media (prefers-reduced-motion:reduce){.mic.on{animation:none}}
 /* ---- ayah repetition menu ---- */
 #repBtn.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
-#repPanel{position:fixed;top:calc(78px + env(safe-area-inset-top));left:10px;z-index:45;width:min(320px,calc(100vw - 20px));background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:none;box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:1rem}
+#repPanel{position:fixed;top:calc(78px + env(safe-area-inset-top));left:10px;z-index:45;width:min(320px,calc(100vw - 20px));max-height:calc(100vh - 90px - env(safe-area-inset-top));max-height:calc(100dvh - 90px - env(safe-area-inset-top));overflow-y:auto;overscroll-behavior:contain;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:none;box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:1rem}
 #repPanel.show{display:block}
 #repPanel .row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
 #repPanel small{display:block;margin:8px 0 6px;color:var(--accent)}
 #repPanel small.note{opacity:.75;color:inherit;font-size:.85rem}
-#repPresets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-#repPresets button.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+#repPresets,#repPanel .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#repPanel .presets{grid-template-columns:repeat(6,1fr)}
+#grpTimesBox[hidden]{display:none}
+#repStat{white-space:pre-line}
+#repPresets button.on,#repPanel .presets button.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
 #repPanel .line2{display:flex;align-items:center;gap:8px;margin-top:10px;line-height:1.5}
-#repN{width:80px;text-align:center}
+#repN,#grpN{width:80px;text-align:center}
+#repPanel .presets button{padding-left:0;padding-right:0}
 #repPanel .big{flex:1;padding:8px}
 #repStat{margin-top:10px;min-height:1.6em;font-weight:bold}
 #vp{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;margin:auto;max-width:560px;z-index:50;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px 14px 12px 44px;display:none;box-shadow:0 6px 24px rgba(0,0,0,.25)}
@@ -384,6 +388,19 @@ body.tj #legend.show{display:block}
     <button data-n="10">١٠</button><button data-n="20">٢٠</button><button data-n="50">٥٠</button>
   </div>
   <label class="line2"><span data-t="repOther">عدد آخر:</span> <input id="repN" type="number" min="1" max="999" inputmode="numeric"></label>
+  <small data-t="grpCount">عدد الآيات التي تُكرَّر معًا</small>
+  <div id="grpPresets" class="presets">
+    <button data-n="1">١</button><button data-n="2">٢</button><button data-n="3">٣</button>
+    <button data-n="4">٤</button><button data-n="5">٥</button><button data-n="10">١٠</button>
+  </div>
+  <label class="line2"><span data-t="repOther">عدد آخر:</span> <input id="grpN" type="number" min="1" max="286" inputmode="numeric"></label>
+  <div id="grpTimesBox">
+    <small data-t="grpTimes">كم مرة تُكرَّر المجموعة كلها</small>
+    <div id="grpRepPresets" class="presets">
+      <button data-n="1">١</button><button data-n="2">٢</button><button data-n="3">٣</button>
+      <button data-n="5">٥</button><button data-n="10">١٠</button><button data-n="0">∞</button>
+    </div>
+  </div>
   <label class="line2"><input id="repNext" type="checkbox"> <span data-t="repNext">الانتقال تلقائياً إلى الآية التالية بعد انتهاء التكرار</span></label>
   <div id="repStat" role="status" aria-live="polite"></div>
   <div class="row"><button id="repPlay" class="big" data-t="repPlay">▶ تشغيل التكرار</button><button id="repStop" class="big" data-t="repStop">■ إيقاف</button></div>

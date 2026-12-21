@@ -81,6 +81,19 @@ const I18N = {
   repOff: ['بدون تكرار (قراءة عادية).', 'No repeat (normal reading).', 'Pas de répétition (lecture normale).', 'کوئی تکرار نہیں (عام تلاوت)۔', 'Tekrar yok (normal okuma).'],
   repNow: [(r, n, m) => `${r} — التكرار ${n} من ${m}`, (r, n, m) => `${r} — repeat ${n} of ${m}`, (r, n, m) => `${r} — répétition ${n} sur ${m}`,
     (r, n, m) => `${r} — تکرار ${n} از ${m}`, (r, n, m) => `${r} — tekrar ${n} / ${m}`],
+  // Repeating a group of ayahs together (e.g. 4 ayahs, then the same 4 again).
+  grpCount: ['عدد الآيات التي تُكرَّر معًا', 'How many ayahs to repeat together', 'Nombre de versets répétés ensemble',
+    'کتنی آیات ایک ساتھ دہرائی جائیں', 'Kaç ayet birlikte tekrarlansın'],
+  grpTimes: ['كم مرة تُكرَّر المجموعة كلها', 'How many times to repeat the whole group', 'Combien de fois répéter tout le groupe',
+    'پورا گروپ کتنی بار دہرایا جائے', 'Grubun tamamı kaç kez tekrarlansın'],
+  grpEach: [(g, t) => `${g} آيات تُقرأ معًا، وتُكرَّر المجموعة: ${t}.`, (g, t) => `${g} ayahs are read together, then repeated: ${t}.`,
+    (g, t) => `${g} versets lus ensemble, puis répétés : ${t}.`, (g, t) => `${g} آیات ایک ساتھ پڑھی جائیں گی، پھر دہرائی جائیں گی: ${t}۔`,
+    (g, t) => `${g} ayet birlikte okunur, sonra tekrarlanır: ${t}.`],
+  grpTimesN: [n => (n === '١' ? 'مرة واحدة' : n === '٢' ? 'مرتين' : `${n} مرات`), n => `${n} times`, n => `${n} fois`, n => `${n} بار`, n => `${n} kez`],
+  grpLoop: ['بلا توقف', 'non-stop', 'sans arrêt', 'مسلسل', 'durmadan'],
+  grpNow: [(a, b, r, t) => `من ${a} إلى ${b} — المرة ${r} من ${t}`, (a, b, r, t) => `${a} to ${b} — round ${r} of ${t}`,
+    (a, b, r, t) => `${a} à ${b} — tour ${r} sur ${t}`, (a, b, r, t) => `${a} سے ${b} تک — بار ${r} از ${t}`,
+    (a, b, r, t) => `${a} – ${b} — tur ${r} / ${t}`],
   // Every language in the list is written in its own letters, so Arabic is always العربية.
   trNone: ['العربية (بدون ترجمة)', 'العربية', 'العربية', 'العربية', 'العربية'],
   turnPre: ['تقليب الصفحات: ', 'Page turn: ', 'Tourner les pages : ', 'صفحہ پلٹنا: ', 'Sayfa çevirme: '],
@@ -965,7 +978,11 @@ async function fill(i) {
 // After the last repetition it goes on to the next ayah, or stops if "auto next" is switched off.
 S.rep = Math.max(1, Math.min(999, parseInt(store.get('rep')) || 1));
 S.autoNext = store.get('repNext') !== '0';
-S.playing = null;                         // { i, n }: ayah index on this page and which repetition
+// Group repetition: S.grp ayahs are read one after another (each S.rep times), then the whole group
+// again, S.grpRep times in all (0 = non-stop). S.grp = 1 means no group (the old behaviour).
+S.grp = Math.max(1, Math.min(286, parseInt(store.get('grp')) || 1));
+S.grpRep = (v => (isNaN(v) ? 2 : Math.max(0, Math.min(999, v))))(parseInt(store.get('grpRep')));
+S.playing = null;                         // { i, n, rg }: ayah index on this page, which repetition, group {s, e, r}
 // Address of one ayah's recitation for the chosen reciter.
 function ayahUrl(i) {
   const a = S.ayahs[i], opt = $('rec').options[$('rec').selectedIndex];
@@ -996,8 +1013,10 @@ function stopAudio() {
   S.playing = null;
   showRep();
 }
-function playFrom(i, n = 1) {
+function playFrom(i, n = 1, rg = null) {
   stopAudio();
+  // A new group starts here: from this ayah, S.grp ayahs (not past the last ayah shown).
+  if (!rg && S.grp > 1 && i < S.ayahs.length) rg = { s: i, e: Math.min(i + S.grp - 1, S.ayahs.length - 1), r: 1 };
   if (i >= S.ayahs.length) { const nx = S.page + (S.spread ? 2 : 1); if (nx <= 604) loadPage(nx, { play: true }); return; }
   const au = new Audio(ayahUrl(i));
   S.audio = au;
@@ -1007,7 +1026,7 @@ function playFrom(i, n = 1) {
   if (parts[0]) parts[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
   // Stop instead of silently skipping to the wrong ayah. Recitation is streamed, so say so when offline.
   const fail = () => { stopAudio(); if (!navigator.onLine) showVoice('', loc('audioOff'), true); };
-  S.playing = { i, n };
+  S.playing = { i, n, rg };
   showRep();
   au.onended = () => {
     if (S.audio !== au) return;
@@ -1017,6 +1036,15 @@ function playFrom(i, n = 1) {
       au.currentTime = 0;
       au.play().catch(() => { if (S.audio === au) fail(); });
       return;
+    }
+    const g = S.playing.rg;                  // read again: the size may have been changed meanwhile
+    if (g) {
+      if (i < g.e) return playFrom(i + 1, 1, g);                 // next ayah of the group
+      if (S.grpRep === 0 || g.r < S.grpRep) {                     // the whole group again
+        return playFrom(g.s, 1, { s: g.s, e: g.e, r: g.r + 1 });
+      }
+      if (!S.autoNext) { stopAudio(); return; }
+      return playFrom(g.e + 1);                                   // the next group (next page if needed)
     }
     if (S.rep > 1 && !S.autoNext) { stopAudio(); return; }
     playFrom(i + 1);
@@ -1029,13 +1057,47 @@ function playFrom(i, n = 1) {
 // ---------- Ayah repetition menu ----------
 function showRep() {
   const btn = $('repBtn');
-  btn.innerHTML = '🔁' + (S.rep > 1 ? `<b class="badge">${num(S.rep)}</b>` : '');
-  btn.classList.toggle('on', S.rep > 1);
+  const badge = S.grp > 1 ? num(S.grp) : S.rep > 1 ? num(S.rep) : '';
+  btn.innerHTML = '🔁' + (badge ? `<b class="badge">${badge}</b>` : '');
+  btn.classList.toggle('on', S.rep > 1 || S.grp > 1);
   document.querySelectorAll('#repPresets button').forEach(b => b.classList.toggle('on', +b.dataset.n === S.rep));
+  document.querySelectorAll('#grpPresets button').forEach(b => b.classList.toggle('on', +b.dataset.n === S.grp));
+  document.querySelectorAll('#grpRepPresets button').forEach(b => b.classList.toggle('on', +b.dataset.n === S.grpRep));
+  $('grpTimesBox').hidden = S.grp === 1;
   if (document.activeElement !== $('repN')) $('repN').value = S.rep;
+  if (document.activeElement !== $('grpN')) $('grpN').value = S.grp;
   $('repNext').checked = S.autoNext;
   const p = S.playing, a = p && S.ayahs[p.i];
-  $('repStat').textContent = !a ? (S.rep > 1 ? loc('repEach', num(S.rep)) : loc('repOff')) : loc('repNow', refText(a), num(p.n), num(S.rep));
+  const times = S.grpRep === 0 ? loc('grpLoop') : loc('grpTimesN', num(S.grpRep));
+  const lines = [];
+  if (!a) {
+    if (S.grp > 1) lines.push(loc('grpEach', num(S.grp), times));
+    if (S.rep > 1 || S.grp === 1) lines.push(S.rep > 1 ? loc('repEach', num(S.rep)) : loc('repOff'));
+  } else {
+    if (p.rg) {
+      const x = S.ayahs[p.rg.s], y = S.ayahs[p.rg.e];   // same surah: the end is only its ayah number
+      const to = x.surah.number !== y.surah.number || shownNo(y) <= 0 ? refText(y)
+        : rtlLang() ? `﴿${num(shownNo(y))}﴾` : `${y.surah.number}:${shownNo(y)}`;
+      lines.push(loc('grpNow', refText(x), to, num(p.rg.r), S.grpRep === 0 ? '∞' : num(S.grpRep)));
+    }
+    if (S.rep > 1 || !p.rg) lines.push(loc('repNow', refText(a), num(p.n), num(S.rep)));
+  }
+  $('repStat').textContent = lines.join('\n');
+}
+function setGrp(n) {
+  S.grp = Math.max(1, Math.min(286, parseInt(n) || 1));
+  store.set('grp', S.grp);
+  // While playing, the group being read changes to the new size from where it started.
+  const p = S.playing;
+  if (p && p.rg) p.rg.e = Math.min(p.rg.s + S.grp - 1, S.ayahs.length - 1);
+  if (p && p.rg && S.grp === 1) p.rg = null;
+  showRep();
+}
+function setGrpRep(n) {
+  const v = parseInt(n);
+  S.grpRep = isNaN(v) ? 2 : Math.max(0, Math.min(999, v));
+  store.set('grpRep', S.grpRep);
+  showRep();
 }
 function setRep(n) {
   S.rep = Math.max(1, Math.min(999, parseInt(n) || 1));
@@ -1053,12 +1115,16 @@ $('repBtn').onclick = e => {
 $('repX').onclick = () => { $('repPanel').classList.remove('show'); $('repBtn').setAttribute('aria-expanded', false); };
 $('repPresets').onclick = e => { const b = e.target.closest('button'); if (b) setRep(b.dataset.n); };
 $('repN').onchange = () => setRep($('repN').value);
+$('grpPresets').onclick = e => { const b = e.target.closest('button'); if (b) setGrp(b.dataset.n); };
+$('grpN').onchange = () => setGrp($('grpN').value);
+$('grpRepPresets').onclick = e => { const b = e.target.closest('button'); if (b) setGrpRep(b.dataset.n); };
 $('repNext').onchange = () => { S.autoNext = $('repNext').checked; store.set('repNext', S.autoNext ? '1' : '0'); };
 // Start from the ayah being recited, else the tapped ayah, else the first ayah of the page.
 $('repPlay').onclick = () => {
   const i = S.playing ? S.playing.i : (S.sel >= 0 ? S.sel : 0);
-  if (S.rep === 1) setRep(parseInt($('repN').value) > 1 ? $('repN').value : 20);
-  playFrom(i);
+  if (S.rep === 1 && S.grp === 1) setRep(parseInt($('repN').value) > 1 ? $('repN').value : 20);
+  // Start a fresh group from here (not in the middle of the group being read).
+  playFrom(S.playing && S.playing.rg ? S.playing.rg.s : i);
 };
 $('repStop').onclick = stopAudio;
 function togglePlay() {
@@ -1325,6 +1391,7 @@ function applyLang() {
   });
   [...$('turnSel').options].forEach(o => { o.textContent = loc('turnPre') + loc(o.value); });
   document.querySelectorAll('#repPresets button').forEach(b => { b.textContent = b.dataset.n === '1' ? loc('repNone') : num(b.dataset.n); });
+  document.querySelectorAll('#grpPresets button, #grpRepPresets button').forEach(b => { b.textContent = b.dataset.n === '0' ? '∞' : num(b.dataset.n); });
   setTajweed(document.body.classList.contains('tj'));
   setAwake(S.awake);
   showFs();
