@@ -1919,17 +1919,30 @@ const TSB = [
   ['الله أكبر', 'اللّٰهُ أَكْبَرُ', 'Allahu Akbar'],
   ['لا إله إلا الله', 'لَا إِلٰهَ إِلَّا اللّٰهُ', 'La ilaha illallah'],
   ['أستغفر الله', 'أَسْتَغْفِرُ اللّٰهَ', 'Astaghfirullah'],
-  ['الصلاة على النبي', 'اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ', 'Salawat']
+  ['الصلاة على النبي', 'اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ', 'Salawat'],
+  ['سبحان الله وبحمده', 'سُبْحَانَ اللّٰهِ وَبِحَمْدِهِ', 'SubhanAllahi wa bihamdihi'],
+  ['سبحان الله العظيم', 'سُبْحَانَ اللّٰهِ الْعَظِيمِ', 'SubhanAllahil Azeem'],
+  ['الباقيات الصالحات', 'سُبْحَانَ اللّٰهِ، وَالْحَمْدُ لِلّٰهِ، وَلَا إِلٰهَ إِلَّا اللّٰهُ، وَاللّٰهُ أَكْبَرُ', 'SubhanAllah, walhamdulillah, wa la ilaha illallah, wallahu akbar'],
+  ['لا حول ولا قوة إلا بالله', 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللّٰهِ', 'La hawla wa la quwwata illa billah'],
+  ['حسبنا الله', 'حَسْبُنَا اللّٰهُ وَنِعْمَ الْوَكِيلُ', 'Hasbunallahu wa ni‘mal wakeel'],
+  ['أستغفر الله وأتوب إليه', 'أَسْتَغْفِرُ اللّٰهَ وَأَتُوبُ إِلَيْهِ', 'Astaghfirullaha wa atubu ilayh'],
+  ['لا إله إلا الله وحده', 'لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', 'La ilaha illallahu wahdahu la sharika lah, lahul mulku wa lahul hamd, wa huwa ‘ala kulli shay’in qadeer'],
+  ['دعاء يونس', 'لَا إِلٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ', 'La ilaha illa anta subhanaka inni kuntu minaz-zalimeen'],
+  ['يا حي يا قيوم', 'يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ', 'Ya Hayyu ya Qayyum, bi rahmatika astagheeth']
 ];
 const T = (() => { try { return Object.assign({ i: 0, c: 0, t: 33, tot: 0, r: 0 }, JSON.parse(store.get('tsb') || '{}')); } catch (e) { return { i: 0, c: 0, t: 33, tot: 0, r: 0 }; } })();
 const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 function tsbDraw(msg) {
   const d = TSB[T.i] || TSB[0];
   $('tsbAr').textContent = d[1]; $('tsbEn').textContent = d[2];
+  $('tsbAr').style.fontSize = d[1].length > 70 ? '1.3rem' : d[1].length > 35 ? '1.6rem' : '';
   $('tsbN').textContent = T.c; $('tsbOf').textContent = '/ ' + T.t;
   $('tsbTot').textContent = T.tot; $('tsbR').textContent = T.r;
   $('tsbRing').style.strokeDashoffset = 754 * (1 - T.c / T.t);
-  document.querySelectorAll('#tsbChips button').forEach((b, k) => b.classList.toggle('on', k === T.i));
+  document.querySelectorAll('#tsbChips button').forEach((b, k) => {
+    b.classList.toggle('on', k === T.i);
+    if (k === T.i && !$('tsbBox').hidden) { const r = $('tsbChips'); r.scrollLeft += b.getBoundingClientRect().left - r.getBoundingClientRect().left - (r.clientWidth - b.offsetWidth) / 2; }
+  });
   document.querySelectorAll('#tsbTargets button').forEach(b => b.classList.toggle('on', +b.dataset.n === T.t));
   $('tsbMsg').textContent = msg || '';
   store.set('tsb', JSON.stringify(T));
