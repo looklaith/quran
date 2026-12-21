@@ -19,7 +19,8 @@ const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').re
 // message. "العربية (بدون ترجمة)" = Arabic. The Mushaf pages themselves always stay Arabic.
 // Each entry: [Arabic, English, Français, اردو, Türkçe]. A function entry gets extra values (numbers, names).
 const LANGS = ['ar', 'en', 'fr', 'ur', 'tr'];
-const LANG_OF = { 'en.sahih': 'en', 'fr.hamidullah': 'fr', 'ur.jalandhry': 'ur', 'tr.diyanet': 'tr', none: 'ar' };
+const LANG_OF = { 'en.sahih': 'en', 'fr.hamidullah': 'fr', 'ur.jalandhry': 'ur', 'tr.diyanet': 'tr', 'es.cortes': 'es', 'id.indonesian': 'id',
+  'ms.basmeih': 'ms', 'bn.bengali': 'bn', 'de.bubenheim': 'de', 'hi.hindi': 'hi', none: 'ar' };
 let L = 'ar';
 const I18N = {
   title: ['مصحفي', 'Mushafi', 'Mushafi', 'مصحفی', 'Mushafi'],
@@ -181,7 +182,250 @@ const RECITERS = {
   'ar.abdurrahmaansudais': ['As-Sudais', 'es-Sudeys'], 'ar.aymansowaid': ['Ayman Suwaid', 'Eymen Süveyd'],
   'ar.mahermuaiqly': ['Maher Al-Muaiqly', 'Mahir el-Muaykılî']
 };
-const loc = (k, ...a) => { const e = I18N[k]; if (!e) return k; const v = e[LANGS.indexOf(L)] ?? e[0]; return typeof v === 'function' ? v(...a) : v; };
+// More app languages (the same ones as the Quran Audio app): Spanish, Indonesian, Malay, Bengali, German, Hindi.
+// One dictionary per language; a key that is missing falls back to English. "rules" = tajweed rule names in Recite.
+const I18N_MORE = {
+  es: {
+    menu: 'Menú', bigger: 'Texto más grande', smaller: 'Texto más pequeño', prevT: 'Página anterior', prev: 'Anterior', pageNo: 'Número de página', page: 'Página',
+    nextT: 'Página siguiente', next: 'Siguiente', play: 'Reproducir', stop: 'Detener', repT: 'Repetir aleyas', rep: 'Repetir', speak: 'Hablar', surahs: 'Suras',
+    turnT: 'Forma de pasar las páginas', turn: 'Pasar', colors: 'Colores', th_light: 'Claro', th_sepia: 'Crema', th_green: 'Verde', th_blue: 'Azul', th_rose: 'Rosa',
+    th_dark: 'Oscuro', th_night: 'Noche', vlT: 'Idioma de la voz', vl: 'Voz', fs: 'Pantalla completa', fsExit: 'Salir de pantalla completa', listen: '▶ Escuchar desde aquí',
+    close: 'Cerrar', closeX: '✕ Cerrar', tafsir: 'Tafsir Al-Muyassar (en árabe)', askL: 'Preguntar sobre esta aleya', askPh: 'Escribe tu pregunta sobre esta aleya...', ask: 'Preguntar',
+    askNote: 'Respuesta automática basada solo en el Tafsir Al-Muyassar; puede equivocarse. Para dictámenes religiosos, consulta a un sabio.',
+    repCount: 'Cuántas veces repetir cada aleya', repNone: 'Ninguna', repOther: 'Otro número:', repNext: 'Pasar a la siguiente aleya al terminar las repeticiones',
+    repPlay: '▶ Reproducir repetición', repStop: '■ Detener', repNote: 'Empieza en la aleya elegida o en la primera aleya de la página. Funciona con todos los recitadores.',
+    repEach: n => `Cada aleya se repetirá ${n} veces.`, repOff: 'Sin repetición (lectura normal).', repNow: (r, n, m) => `${r} — repetición ${n} de ${m}`,
+    grpCount: 'Cuántas aleyas repetir juntas', grpTimes: 'Cuántas veces repetir todo el grupo', grpEach: (g, t) => `${g} aleyas se leen juntas y se repiten: ${t}.`,
+    grpTimesN: n => `${n} ${n === '1' ? 'vez' : 'veces'}`, grpLoop: 'sin parar', grpNow: (a, b, r, t) => `${a} a ${b} — vuelta ${r} de ${t}`,
+    turnPre: 'Pasar páginas: ', flip: 'Voltear la página', slide: 'Deslizar izquierda / derecha', scroll: 'Desplazar hacia abajo', tj: 'Tajwid: ',
+    awake: '☀ Mantener la pantalla encendida: ', on: 'Sí', off: 'No', legendBtn: 'Guía de colores', lg0: 'Madd necesario: 6 tiempos', lg1: 'Madd obligatorio: 4 o 5 tiempos',
+    lg2: 'Madd permitido: 2, 4 o 6 tiempos', lg4: 'Ghunna, ikhfa, iqlab, idgham con ghunna', lg5: 'Qalqala', lg7: 'Letras enfáticas (tafjim) y ra enfática',
+    lg6: 'No se pronuncia, idgham sin ghunna', search: 'Buscar una sura...', shareT: 'Comparte la app con tu familia y amigos', share: 'Compartir',
+    shText: 'Mushafi: el Corán completo con recitación, tajwid y tafsir. Gratis. Pruébalo:', shIos: 'En iPhone:', shThanks: 'Que Allah te recompense 🤍',
+    shCount: n => `Has compartido la app ${n} ${n === 1 ? 'vez' : 'veces'}.`, shCopied: 'Enlace copiado. Pégalo en WhatsApp o en un mensaje a tu familia y amigos.',
+    shHadith: '«Quien guía hacia el bien recibe una recompensa igual a la de quien lo hace.»', shOk: 'Vale', rc: 'Recitar', rcT: 'Recita y la app comprueba tus palabras',
+    rcStart: '▶ Empezar', rcStop: '■ Detener', rcHide: 'Ocultar las palabras (memorizar)', rcListen: 'Escuchando… empieza a recitar',
+    rcMissT: 'Palabras para revisar (toca para oír la aleya):', rcNone: 'Masha’Allah, no se oyó ningún error 🤍', rcBeep: '🔔 Sonido al equivocarse',
+    rcStrict: '✋ Esperar hasta que corrija el error', rcRetry: (n, m, w) => (w ? `✋ Lee «${w}» otra vez` : '✋ Lee otra vez la palabra marcada') + ` (intento ${n} de ${m})`,
+    rcHelpMsg: w => `🔁 La palabra correcta: «${w}». Escucha la aleya y sigue desde la palabra siguiente.`, rcResume: '▶ Seguir',
+    rcTap: 'Toca ▶ Seguir para que siga escuchando', rcNet: 'El reconocimiento de voz necesita internet.',
+    rcNote: 'La app solo oye las palabras y las compara con el Mushaf; puede equivocarse. No juzga el tajwid ni las vocales; solo recuerda la regla de la palabra siguiente. No sustituye a un maestro.',
+    privacy: 'Política de privacidad', loadErr: '⚠️ No se pudo cargar. Revisa tu internet.', listErr: '⚠️ No se pudo cargar', juz: 'Juz', pageW: 'Página', bism: 'Basmala',
+    audioOff: 'El audio de la recitación necesita internet. La lectura funciona sin él.', notSent: 'La pregunta no se envió.', connErr: 'No se pudo conectar. Revisa tu internet.',
+    err: 'Algo salió mal.', done: 'Hecho.', noSR: 'Este navegador no admite comandos de voz. Prueba Chrome o Edge.', micDenied: 'Permite que el navegador use el micrófono.',
+    noSpeech: 'No oí nada. Inténtalo de nuevo.', listenErr: 'No se pudo escuchar. Inténtalo de nuevo.', micErr: 'No se pudo iniciar el micrófono.', bmT: 'Marcador',
+    bmSaved: n => `🔖 Marcador guardado en la página ${n}`, bmIs: n => `🔖 Marcador: página ${n}`, bmGo: n => `Ir a la página ${n}`, bmHere: 'Guardar esta página en su lugar',
+    bmDel: 'Quitar el marcador',
+    rules: { ham_wasl: 'Hamzat al-wasl: muda al unir', laam_shamsiyah: 'Lam solar: muda', slnt: 'Letra muda', madda_permissible: 'Madd permitido: 2, 4 o 6 tiempos',
+      madda_necessary: 'Madd necesario: 6 tiempos', madda_obligatory_mottasel: 'Madd unido: 4 o 5 tiempos', madda_obligatory_monfasel: 'Madd separado: 4 o 5 tiempos',
+      qalaqah: 'Qalqala: haz rebotar la letra quieta', ikhafa: 'Ikhfa: nun oculta, ghunna 2 tiempos', ikhafa_shafawi: 'Ikhfa labial: ghunna 2 tiempos',
+      iqlab: 'Iqlab: la nun se vuelve mim, con ghunna', idgham_ghunnah: 'Idgham con ghunna: 2 tiempos', idgham_wo_ghunnah: 'Idgham sin ghunna',
+      idgham_shafawi: 'Idgham labial: mim con ghunna', idgham_mutajanisayn: 'Idgham de letras parecidas', idgham_mutaqaribayn: 'Idgham de letras cercanas', ghunnah: 'Ghunna: 2 tiempos' }
+  },
+  id: {
+    bigger: 'Perbesar teks', smaller: 'Perkecil teks', prevT: 'Halaman sebelumnya', prev: 'Sebelumnya', pageNo: 'Nomor halaman', page: 'Halaman',
+    nextT: 'Halaman berikutnya', next: 'Berikutnya', play: 'Putar', stop: 'Berhenti', repT: 'Ulangi ayat', rep: 'Ulangi', speak: 'Bicara', surahs: 'Surah',
+    turnT: 'Cara membalik halaman', turn: 'Balik', colors: 'Warna', th_light: 'Terang', th_sepia: 'Krem', th_green: 'Hijau', th_blue: 'Biru', th_rose: 'Merah muda',
+    th_dark: 'Gelap', th_night: 'Malam', vlT: 'Bahasa suara', vl: 'Suara', fs: 'Layar penuh', fsExit: 'Keluar dari layar penuh', listen: '▶ Dengarkan dari sini',
+    close: 'Tutup', closeX: '✕ Tutup', tafsir: 'Tafsir Al-Muyassar (bahasa Arab)', askL: 'Tanya tentang ayat ini', askPh: 'Tulis pertanyaanmu tentang ayat ini...', ask: 'Tanya',
+    askNote: 'Jawaban otomatis hanya berdasarkan Tafsir Al-Muyassar; bisa salah. Untuk fatwa, tanyakan kepada ulama.',
+    repCount: 'Berapa kali setiap ayat diulang', repNone: 'Tidak', repOther: 'Angka lain:', repNext: 'Lanjut ke ayat berikutnya setelah pengulangan selesai',
+    repPlay: '▶ Putar pengulangan', repStop: '■ Berhenti', repNote: 'Mulai dari ayat yang dipilih, atau ayat pertama di halaman. Bisa dengan semua qari.',
+    repEach: n => `Setiap ayat akan diulang ${n} kali.`, repOff: 'Tanpa pengulangan (bacaan biasa).', repNow: (r, n, m) => `${r} — ulangan ${n} dari ${m}`,
+    grpCount: 'Berapa ayat diulang bersama', grpTimes: 'Berapa kali seluruh kelompok diulang', grpEach: (g, t) => `${g} ayat dibaca bersama, lalu diulang: ${t}.`,
+    grpTimesN: n => `${n} kali`, grpLoop: 'tanpa henti', grpNow: (a, b, r, t) => `${a} sampai ${b} — putaran ${r} dari ${t}`,
+    turnPre: 'Membalik halaman: ', flip: 'Balik halaman', slide: 'Geser kiri / kanan', scroll: 'Gulir ke bawah', tj: 'Tajwid: ',
+    awake: '☀ Layar tetap menyala: ', on: 'Aktif', off: 'Mati', legendBtn: 'Panduan warna', lg0: 'Mad lazim: 6 harakat', lg1: 'Mad wajib: 4 atau 5 harakat',
+    lg2: 'Mad jaiz: 2, 4 atau 6 harakat', lg4: 'Dengung, ikhfa, iqlab, idgham bighunnah', lg5: 'Qalqalah', lg7: 'Huruf tebal (tafkhim) dan ra tebal',
+    lg6: 'Tidak dibaca, idgham bilaghunnah', search: 'Cari surah...', shareT: 'Bagikan aplikasi ke keluarga dan teman', share: 'Bagikan',
+    shText: 'Mushafi: Al-Quran lengkap dengan murattal, tajwid dan tafsir. Gratis. Coba:', shIos: 'Di iPhone:', shThanks: 'Jazakallahu khairan 🤍',
+    shCount: n => `Kamu telah membagikan aplikasi ${n} kali.`, shCopied: 'Tautan disalin. Tempel di WhatsApp atau pesan untuk keluarga dan temanmu.',
+    shHadith: '“Barang siapa menunjukkan kepada kebaikan, maka ia mendapat pahala seperti orang yang melakukannya.”', shOk: 'OK', rc: 'Setoran',
+    rcT: 'Bacalah, aplikasi akan memeriksa kata-katamu', rcStart: '▶ Mulai', rcStop: '■ Berhenti', rcHide: 'Sembunyikan kata (untuk hafalan)',
+    rcListen: 'Mendengarkan… mulai membaca', rcMissT: 'Kata yang perlu dicek (ketuk untuk mendengar ayat):', rcNone: 'Masya Allah, tidak ada kesalahan terdengar 🤍',
+    rcBeep: '🔔 Bunyi saat salah', rcStrict: '✋ Tunggu sampai aku memperbaiki kesalahan',
+    rcRetry: (n, m, w) => (w ? `✋ Baca «${w}» lagi` : '✋ Baca lagi kata yang ditandai') + ` (percobaan ${n} dari ${m})`,
+    rcHelpMsg: w => `🔁 Yang benar: «${w}». Dengarkan ayatnya, lalu lanjutkan dari kata berikutnya.`, rcResume: '▶ Lanjut',
+    rcTap: 'Ketuk ▶ Lanjut agar aku terus mendengarkan', rcNet: 'Pengenalan suara memerlukan internet.',
+    rcNote: 'Aplikasi hanya mendengar kata dan membandingkannya dengan mushaf; bisa salah. Tidak menilai tajwid atau harakat, hanya mengingatkan hukum kata berikutnya. Tidak menggantikan guru.',
+    privacy: 'Kebijakan privasi', loadErr: '⚠️ Gagal memuat. Periksa internetmu.', listErr: '⚠️ Gagal memuat', juz: 'Juz', pageW: 'Halaman', bism: 'Basmalah',
+    audioOff: 'Audio murattal memerlukan internet. Membaca tetap bisa tanpa internet.', notSent: 'Pertanyaan tidak terkirim.', connErr: 'Tidak bisa terhubung. Periksa internetmu.',
+    err: 'Terjadi kesalahan.', done: 'Selesai.', noSR: 'Browser ini tidak mendukung perintah suara. Coba Chrome atau Edge.', micDenied: 'Izinkan browser memakai mikrofon.',
+    noSpeech: 'Aku tidak mendengar apa pun. Coba lagi.', listenErr: 'Tidak bisa mendengarkan. Coba lagi.', micErr: 'Mikrofon tidak bisa dinyalakan.', bmT: 'Penanda',
+    bmSaved: n => `🔖 Penanda disimpan di halaman ${n}`, bmIs: n => `🔖 Penanda: halaman ${n}`, bmGo: n => `Ke halaman ${n}`, bmHere: 'Simpan halaman ini sebagai gantinya',
+    bmDel: 'Hapus penanda',
+    rules: { ham_wasl: 'Hamzah wasal: tidak dibaca saat disambung', laam_shamsiyah: 'Lam syamsiyah: tidak dibaca', slnt: 'Huruf tidak dibaca',
+      madda_permissible: 'Mad jaiz: 2, 4 atau 6 harakat', madda_necessary: 'Mad lazim: 6 harakat', madda_obligatory_mottasel: 'Mad wajib muttasil: 4 atau 5 harakat',
+      madda_obligatory_monfasel: 'Mad jaiz munfasil: 4 atau 5 harakat', qalaqah: 'Qalqalah: pantulkan huruf yang sukun', ikhafa: 'Ikhfa: nun samar, dengung 2 harakat',
+      ikhafa_shafawi: 'Ikhfa syafawi: dengung 2 harakat', iqlab: 'Iqlab: nun menjadi mim, dengan dengung', idgham_ghunnah: 'Idgham bighunnah: 2 harakat',
+      idgham_wo_ghunnah: 'Idgham bilaghunnah', idgham_shafawi: 'Idgham mimi: mim dengan dengung', idgham_mutajanisayn: 'Idgham mutajanisain',
+      idgham_mutaqaribayn: 'Idgham mutaqaribain', ghunnah: 'Ghunnah: 2 harakat' }
+  },
+  ms: {
+    bigger: 'Besarkan teks', smaller: 'Kecilkan teks', prevT: 'Halaman sebelumnya', prev: 'Sebelum', pageNo: 'Nombor halaman', page: 'Halaman',
+    nextT: 'Halaman seterusnya', next: 'Seterusnya', play: 'Main', stop: 'Henti', repT: 'Ulang ayat', rep: 'Ulang', speak: 'Cakap', surahs: 'Surah',
+    turnT: 'Cara menyelak halaman', turn: 'Selak', colors: 'Warna', th_light: 'Cerah', th_sepia: 'Krim', th_green: 'Hijau', th_blue: 'Biru', th_rose: 'Merah jambu',
+    th_dark: 'Gelap', th_night: 'Malam', vlT: 'Bahasa suara', vl: 'Suara', fs: 'Skrin penuh', fsExit: 'Keluar skrin penuh', listen: '▶ Dengar dari sini',
+    close: 'Tutup', closeX: '✕ Tutup', tafsir: 'Tafsir Al-Muyassar (bahasa Arab)', askL: 'Tanya tentang ayat ini', askPh: 'Tulis soalan anda tentang ayat ini...', ask: 'Tanya',
+    askNote: 'Jawapan automatik berdasarkan Tafsir Al-Muyassar sahaja; mungkin salah. Untuk fatwa, rujuk ulama.',
+    repCount: 'Berapa kali setiap ayat diulang', repNone: 'Tiada', repOther: 'Nombor lain:', repNext: 'Terus ke ayat seterusnya selepas ulangan selesai',
+    repPlay: '▶ Main ulangan', repStop: '■ Henti', repNote: 'Bermula dari ayat yang dipilih, atau ayat pertama di halaman. Berfungsi dengan semua qari.',
+    repEach: n => `Setiap ayat akan diulang ${n} kali.`, repOff: 'Tiada ulangan (bacaan biasa).', repNow: (r, n, m) => `${r} — ulangan ${n} daripada ${m}`,
+    grpCount: 'Berapa ayat diulang bersama', grpTimes: 'Berapa kali seluruh kumpulan diulang', grpEach: (g, t) => `${g} ayat dibaca bersama, kemudian diulang: ${t}.`,
+    grpTimesN: n => `${n} kali`, grpLoop: 'tanpa henti', grpNow: (a, b, r, t) => `${a} hingga ${b} — pusingan ${r} daripada ${t}`,
+    turnPre: 'Selak halaman: ', flip: 'Selak halaman', slide: 'Leret kiri / kanan', scroll: 'Tatal ke bawah', tj: 'Tajwid: ',
+    awake: '☀ Skrin sentiasa menyala: ', on: 'Hidup', off: 'Mati', legendBtn: 'Panduan warna', lg0: 'Mad lazim: 6 harakat', lg1: 'Mad wajib: 4 atau 5 harakat',
+    lg2: 'Mad jaiz: 2, 4 atau 6 harakat', lg4: 'Dengung, ikhfa, iqlab, idgham bighunnah', lg5: 'Qalqalah', lg7: 'Huruf tebal (tafkhim) dan ra tebal',
+    lg6: 'Tidak dibaca, idgham bila ghunnah', search: 'Cari surah...', shareT: 'Kongsi aplikasi dengan keluarga dan rakan', share: 'Kongsi',
+    shText: 'Mushafi: al-Quran lengkap dengan bacaan, tajwid dan tafsir. Percuma. Cuba:', shIos: 'Di iPhone:', shThanks: 'Jazakallahu khairan 🤍',
+    shCount: n => `Anda telah berkongsi aplikasi ${n} kali.`, shCopied: 'Pautan disalin. Tampal dalam WhatsApp atau mesej kepada keluarga dan rakan anda.',
+    shHadith: '“Sesiapa yang menunjukkan kepada kebaikan, baginya pahala seperti orang yang melakukannya.”', shOk: 'OK', rc: 'Tasmik',
+    rcT: 'Baca dan aplikasi akan menyemak perkataan anda', rcStart: '▶ Mula', rcStop: '■ Henti', rcHide: 'Sembunyikan perkataan (hafazan)',
+    rcListen: 'Sedang mendengar… mula membaca', rcMissT: 'Perkataan untuk disemak (ketik untuk dengar ayat):', rcNone: 'Masya-Allah, tiada kesalahan didengar 🤍',
+    rcBeep: '🔔 Bunyi apabila salah', rcStrict: '✋ Tunggu sehingga saya betulkan kesalahan',
+    rcRetry: (n, m, w) => (w ? `✋ Baca «${w}» semula` : '✋ Baca semula perkataan yang ditanda') + ` (cubaan ${n} daripada ${m})`,
+    rcHelpMsg: w => `🔁 Yang betul: «${w}». Dengar ayat itu, kemudian sambung dari perkataan seterusnya.`, rcResume: '▶ Sambung',
+    rcTap: 'Ketik ▶ Sambung supaya saya terus mendengar', rcNet: 'Pengecaman suara memerlukan internet.',
+    rcNote: 'Aplikasi hanya mendengar perkataan dan membandingkannya dengan mushaf; mungkin salah. Ia tidak menilai tajwid atau baris, hanya mengingatkan hukum perkataan seterusnya. Ia tidak menggantikan guru.',
+    privacy: 'Dasar privasi', loadErr: '⚠️ Gagal dimuatkan. Semak internet anda.', listErr: '⚠️ Gagal dimuatkan', juz: 'Juzuk', pageW: 'Halaman', bism: 'Basmalah',
+    audioOff: 'Audio bacaan memerlukan internet. Membaca berfungsi tanpanya.', notSent: 'Soalan tidak dihantar.', connErr: 'Tidak dapat bersambung. Semak internet anda.',
+    err: 'Berlaku ralat.', done: 'Selesai.', noSR: 'Pelayar ini tidak menyokong arahan suara. Cuba Chrome atau Edge.', micDenied: 'Benarkan pelayar menggunakan mikrofon.',
+    noSpeech: 'Saya tidak mendengar apa-apa. Cuba lagi.', listenErr: 'Tidak dapat mendengar. Cuba lagi.', micErr: 'Mikrofon tidak dapat dimulakan.', bmT: 'Penanda',
+    bmSaved: n => `🔖 Penanda disimpan di halaman ${n}`, bmIs: n => `🔖 Penanda: halaman ${n}`, bmGo: n => `Pergi ke halaman ${n}`, bmHere: 'Simpan halaman ini sebagai ganti',
+    bmDel: 'Buang penanda',
+    rules: { ham_wasl: 'Hamzah wasal: tidak dibaca ketika disambung', laam_shamsiyah: 'Lam syamsiah: tidak dibaca', slnt: 'Huruf tidak dibaca',
+      madda_permissible: 'Mad jaiz: 2, 4 atau 6 harakat', madda_necessary: 'Mad lazim: 6 harakat', madda_obligatory_mottasel: 'Mad wajib muttasil: 4 atau 5 harakat',
+      madda_obligatory_monfasel: 'Mad jaiz munfasil: 4 atau 5 harakat', qalaqah: 'Qalqalah: lantunkan huruf yang mati', ikhafa: 'Ikhfa: nun disamarkan, dengung 2 harakat',
+      ikhafa_shafawi: 'Ikhfa syafawi: dengung 2 harakat', iqlab: 'Iqlab: nun menjadi mim, dengan dengung', idgham_ghunnah: 'Idgham bighunnah: 2 harakat',
+      idgham_wo_ghunnah: 'Idgham bila ghunnah', idgham_shafawi: 'Idgham mithlain: mim dengan dengung', idgham_mutajanisayn: 'Idgham mutajanisain',
+      idgham_mutaqaribayn: 'Idgham mutaqaribain', ghunnah: 'Ghunnah: 2 harakat' }
+  },
+  bn: {
+    menu: 'মেনু', bigger: 'লেখা বড় করুন', smaller: 'লেখা ছোট করুন', prevT: 'আগের পৃষ্ঠা', prev: 'আগের', pageNo: 'পৃষ্ঠা নম্বর', page: 'পৃষ্ঠা',
+    nextT: 'পরের পৃষ্ঠা', next: 'পরের', play: 'চালান', stop: 'থামান', repT: 'আয়াত পুনরাবৃত্তি', rep: 'পুনরাবৃত্তি', speak: 'বলুন', surahs: 'সূরা',
+    turnT: 'পৃষ্ঠা উল্টানোর ধরন', turn: 'উল্টানো', colors: 'রং', th_light: 'হালকা', th_sepia: 'ক্রিম', th_green: 'সবুজ', th_blue: 'নীল', th_rose: 'গোলাপি',
+    th_dark: 'গাঢ়', th_night: 'রাত', vlT: 'কণ্ঠের ভাষা', vl: 'কণ্ঠ', fs: 'পূর্ণ স্ক্রিন', fsExit: 'পূর্ণ স্ক্রিন থেকে বের হন', listen: '▶ এখান থেকে শুনুন',
+    close: 'বন্ধ করুন', closeX: '✕ বন্ধ করুন', tafsir: 'তাফসীর আল-মুয়াসসার (আরবি)', askL: 'এই আয়াত সম্পর্কে প্রশ্ন করুন', askPh: 'এই আয়াত সম্পর্কে আপনার প্রশ্ন লিখুন...',
+    ask: 'জিজ্ঞাসা', askNote: 'শুধু তাফসীর আল-মুয়াসসারের ভিত্তিতে স্বয়ংক্রিয় উত্তর; ভুল হতে পারে। ফতোয়ার জন্য একজন আলেমকে জিজ্ঞাসা করুন।',
+    repCount: 'প্রতিটি আয়াত কতবার পুনরাবৃত্তি হবে', repNone: 'নেই', repOther: 'অন্য সংখ্যা:', repNext: 'পুনরাবৃত্তি শেষ হলে পরের আয়াতে যান',
+    repPlay: '▶ পুনরাবৃত্তি চালান', repStop: '■ থামান', repNote: 'নির্বাচিত আয়াত থেকে, অথবা পৃষ্ঠার প্রথম আয়াত থেকে শুরু হয়। সব ক্বারীর সাথে কাজ করে।',
+    repEach: n => `প্রতিটি আয়াত ${n} বার পুনরাবৃত্তি হবে।`, repOff: 'পুনরাবৃত্তি নেই (সাধারণ তিলাওয়াত)।', repNow: (r, n, m) => `${r} — পুনরাবৃত্তি ${n} / ${m}`,
+    grpCount: 'কয়টি আয়াত একসাথে পুনরাবৃত্তি হবে', grpTimes: 'পুরো দলটি কতবার পুনরাবৃত্তি হবে', grpEach: (g, t) => `${g}টি আয়াত একসাথে পড়া হবে, তারপর পুনরাবৃত্তি: ${t}।`,
+    grpTimesN: n => `${n} বার`, grpLoop: 'বিরতিহীন', grpNow: (a, b, r, t) => `${a} থেকে ${b} — ${r} / ${t} বার`,
+    turnPre: 'পৃষ্ঠা উল্টানো: ', flip: 'পৃষ্ঠা উল্টান', slide: 'বামে / ডানে সরান', scroll: 'নিচে স্ক্রল করুন', tj: 'তাজবীদ: ',
+    awake: '☀ স্ক্রিন চালু রাখুন: ', on: 'চালু', off: 'বন্ধ', legendBtn: 'রঙের নির্দেশিকা', lg0: 'মাদ্দে লাযিম: ৬ হরকত', lg1: 'মাদ্দে ওয়াজিব: ৪ বা ৫ হরকত',
+    lg2: 'মাদ্দে জায়িয: ২, ৪ বা ৬ হরকত', lg4: 'গুন্নাহ, ইখফা, ইকলাব, গুন্নাহসহ ইদগাম', lg5: 'কলকলা', lg7: 'মোটা অক্ষর (তাফখীম) ও মোটা রা',
+    lg6: 'উচ্চারিত হয় না, গুন্নাহ ছাড়া ইদগাম', search: 'সূরা খুঁজুন...', shareT: 'পরিবার ও বন্ধুদের সাথে অ্যাপটি শেয়ার করুন', share: 'শেয়ার',
+    shText: 'Mushafi: তিলাওয়াত, তাজবীদ ও তাফসীরসহ সম্পূর্ণ কুরআন। বিনামূল্যে। ব্যবহার করে দেখুন:', shIos: 'আইফোনে:', shThanks: 'জাযাকাল্লাহু খাইরান 🤍',
+    shCount: n => `আপনি অ্যাপটি ${n} বার শেয়ার করেছেন।`, shCopied: 'লিংক কপি হয়েছে। হোয়াটসঅ্যাপে বা বার্তায় পরিবার ও বন্ধুদের কাছে পেস্ট করুন।',
+    shHadith: '“যে ব্যক্তি কল্যাণের পথ দেখায়, সে তা পালনকারীর সমান সওয়াব পায়।”', shOk: 'ঠিক আছে', rc: 'তিলাওয়াত যাচাই',
+    rcT: 'পড়ুন, অ্যাপ আপনার শব্দ যাচাই করবে', rcStart: '▶ শুরু করুন', rcStop: '■ থামান', rcHide: 'শব্দ লুকান (মুখস্থের জন্য)',
+    rcListen: 'শুনছি… পড়া শুরু করুন', rcMissT: 'যাচাই করার শব্দ (আয়াত শুনতে চাপুন):', rcNone: 'মাশাআল্লাহ, কোনো ভুল শোনা যায়নি 🤍',
+    rcBeep: '🔔 ভুল হলে শব্দ', rcStrict: '✋ ভুল ঠিক না করা পর্যন্ত অপেক্ষা করুন',
+    rcRetry: (n, m, w) => (w ? `✋ «${w}» আবার পড়ুন` : '✋ চিহ্নিত শব্দটি আবার পড়ুন') + ` (চেষ্টা ${n} / ${m})`,
+    rcHelpMsg: w => `🔁 সঠিক শব্দ: «${w}»। আয়াতটি শুনুন, তারপর পরের শব্দ থেকে চালিয়ে যান।`, rcResume: '▶ চালিয়ে যান',
+    rcTap: 'আমি যেন শুনতে থাকি, ▶ চালিয়ে যান চাপুন', rcNet: 'কণ্ঠ শনাক্তকরণের জন্য ইন্টারনেট দরকার।',
+    rcNote: 'অ্যাপটি শুধু শব্দ শোনে এবং মুসহাফের সাথে মেলায়; ভুল হতে পারে। এটি তাজবীদ বা হরকত বিচার করে না, শুধু পরের শব্দের নিয়ম মনে করিয়ে দেয়। এটি শিক্ষকের বিকল্প নয়।',
+    privacy: 'গোপনীয়তা নীতি', loadErr: '⚠️ লোড করা যায়নি। ইন্টারনেট দেখুন।', listErr: '⚠️ লোড করা যায়নি', juz: 'পারা', pageW: 'পৃষ্ঠা', bism: 'বিসমিল্লাহ',
+    audioOff: 'তিলাওয়াতের অডিওর জন্য ইন্টারনেট দরকার। পড়া ইন্টারনেট ছাড়াও চলে।', notSent: 'প্রশ্নটি পাঠানো হয়নি।', connErr: 'সংযোগ করা যায়নি। ইন্টারনেট দেখুন।',
+    err: 'কিছু একটা ভুল হয়েছে।', done: 'হয়ে গেছে।', noSR: 'এই ব্রাউজার ভয়েস কমান্ড সমর্থন করে না। Chrome বা Edge ব্যবহার করুন।',
+    micDenied: 'ব্রাউজারকে মাইক্রোফোন ব্যবহারের অনুমতি দিন।', noSpeech: 'কিছু শুনতে পাইনি। আবার চেষ্টা করুন।', listenErr: 'শোনা যায়নি। আবার চেষ্টা করুন।',
+    micErr: 'মাইক্রোফোন চালু করা যায়নি।', bmT: 'বুকমার্ক', bmSaved: n => `🔖 পৃষ্ঠা ${n}-এ বুকমার্ক সংরক্ষিত হয়েছে`, bmIs: n => `🔖 বুকমার্ক: পৃষ্ঠা ${n}`,
+    bmGo: n => `পৃষ্ঠা ${n}-এ যান`, bmHere: 'এর বদলে এই পৃষ্ঠাটি সংরক্ষণ করুন', bmDel: 'বুকমার্ক মুছুন',
+    rules: { ham_wasl: 'হামযাতুল ওয়াসল: মিলিয়ে পড়লে উচ্চারিত হয় না', laam_shamsiyah: 'লাম শামসিয়া: উচ্চারিত হয় না', slnt: 'উচ্চারিত হয় না এমন অক্ষর',
+      madda_permissible: 'মাদ্দে জায়িয: ২, ৪ বা ৬ হরকত', madda_necessary: 'মাদ্দে লাযিম: ৬ হরকত', madda_obligatory_mottasel: 'মাদ্দে মুত্তাসিল: ৪ বা ৫ হরকত',
+      madda_obligatory_monfasel: 'মাদ্দে মুনফাসিল: ৪ বা ৫ হরকত', qalaqah: 'কলকলা: সাকিন অক্ষরে প্রতিধ্বনি দিন', ikhafa: 'ইখফা: গোপন নূন, গুন্নাহ ২ হরকত',
+      ikhafa_shafawi: 'ইখফা শাফাবি: গুন্নাহ ২ হরকত', iqlab: 'ইকলাব: নূন মীমে বদলায়, গুন্নাহসহ', idgham_ghunnah: 'গুন্নাহসহ ইদগাম: ২ হরকত',
+      idgham_wo_ghunnah: 'গুন্নাহ ছাড়া ইদগাম', idgham_shafawi: 'ইদগাম শাফাবি: গুন্নাহসহ মীম', idgham_mutajanisayn: 'ইদগাম মুতাজানিসাইন',
+      idgham_mutaqaribayn: 'ইদগাম মুতাকারিবাইন', ghunnah: 'গুন্নাহ: ২ হরকত' }
+  },
+  de: {
+    menu: 'Menü', bigger: 'Text größer', smaller: 'Text kleiner', prevT: 'Vorherige Seite', prev: 'Zurück', pageNo: 'Seitenzahl', page: 'Seite',
+    nextT: 'Nächste Seite', next: 'Weiter', play: 'Abspielen', stop: 'Stopp', repT: 'Verse wiederholen', rep: 'Wiederholen', speak: 'Sprechen', surahs: 'Suren',
+    turnT: 'Art des Umblätterns', turn: 'Blättern', colors: 'Farben', th_light: 'Hell', th_sepia: 'Creme', th_green: 'Grün', th_blue: 'Blau', th_rose: 'Rosa',
+    th_dark: 'Dunkel', th_night: 'Nacht', vlT: 'Sprache der Stimme', vl: 'Stimme', fs: 'Vollbild', fsExit: 'Vollbild beenden', listen: '▶ Ab hier anhören',
+    close: 'Schließen', closeX: '✕ Schließen', tafsir: 'Tafsir Al-Muyassar (arabisch)', askL: 'Frage zu diesem Vers', askPh: 'Schreib deine Frage zu diesem Vers...', ask: 'Fragen',
+    askNote: 'Automatische Antwort, nur auf Grundlage des Tafsir Al-Muyassar; sie kann falsch sein. Für religiöse Urteile frag einen Gelehrten.',
+    repCount: 'Wie oft jeder Vers wiederholt wird', repNone: 'Keine', repOther: 'Andere Zahl:', repNext: 'Nach den Wiederholungen zum nächsten Vers gehen',
+    repPlay: '▶ Wiederholung starten', repStop: '■ Stopp', repNote: 'Beginnt beim gewählten Vers oder beim ersten Vers der Seite. Funktioniert mit allen Rezitatoren.',
+    repEach: n => `Jeder Vers wird ${n}-mal wiederholt.`, repOff: 'Keine Wiederholung (normales Lesen).', repNow: (r, n, m) => `${r} — Wiederholung ${n} von ${m}`,
+    grpCount: 'Wie viele Verse zusammen wiederholt werden', grpTimes: 'Wie oft die ganze Gruppe wiederholt wird',
+    grpEach: (g, t) => `${g} Verse werden zusammen gelesen und dann wiederholt: ${t}.`, grpTimesN: n => `${n}-mal`, grpLoop: 'ohne Ende',
+    grpNow: (a, b, r, t) => `${a} bis ${b} — Runde ${r} von ${t}`,
+    turnPre: 'Umblättern: ', flip: 'Seite umblättern', slide: 'Nach links / rechts wischen', scroll: 'Nach unten scrollen', tj: 'Tadschwid: ',
+    awake: '☀ Bildschirm anlassen: ', on: 'An', off: 'Aus', legendBtn: 'Farbenführer', lg0: 'Notwendiges Madd: 6 Zählzeiten', lg1: 'Pflicht-Madd: 4 oder 5 Zählzeiten',
+    lg2: 'Erlaubtes Madd: 2, 4 oder 6 Zählzeiten', lg4: 'Ghunna, Ikhfa, Iqlab, Idgham mit Ghunna', lg5: 'Qalqala', lg7: 'Schwere Buchstaben (Tafkhim) und schweres Ra',
+    lg6: 'Nicht gesprochen, Idgham ohne Ghunna', search: 'Sure suchen...', shareT: 'Teile die App mit Familie und Freunden', share: 'Teilen',
+    shText: 'Mushafi: der ganze Koran mit Rezitation, Tadschwid und Tafsir. Kostenlos. Probier es aus:', shIos: 'Auf dem iPhone:', shThanks: 'Möge Allah dich belohnen 🤍',
+    shCount: n => `Du hast die App ${n}-mal geteilt.`, shCopied: 'Link kopiert. Füge ihn in WhatsApp oder in eine Nachricht an Familie und Freunde ein.',
+    shHadith: '„Wer zu etwas Gutem hinführt, erhält den gleichen Lohn wie der, der es tut.“', shOk: 'OK', rc: 'Aufsagen', rcT: 'Sag auf, und die App prüft deine Wörter',
+    rcStart: '▶ Beginnen', rcStop: '■ Stopp', rcHide: 'Wörter verbergen (zum Auswendiglernen)', rcListen: 'Ich höre zu… beginne zu rezitieren',
+    rcMissT: 'Wörter zum Prüfen (tippen, um den Vers zu hören):', rcNone: 'Maschallah, kein Fehler gehört 🤍', rcBeep: '🔔 Ton bei einem Fehler',
+    rcStrict: '✋ Warten, bis ich den Fehler korrigiere',
+    rcRetry: (n, m, w) => (w ? `✋ Lies «${w}» noch einmal` : '✋ Lies das markierte Wort noch einmal') + ` (Versuch ${n} von ${m})`,
+    rcHelpMsg: w => `🔁 Richtig ist: «${w}». Hör dir den Vers an und mach dann beim nächsten Wort weiter.`, rcResume: '▶ Weiter',
+    rcTap: 'Tippe auf ▶ Weiter, damit ich weiter zuhöre', rcNet: 'Die Spracherkennung braucht Internet.',
+    rcNote: 'Die App hört nur die Wörter und vergleicht sie mit dem Mushaf; sie kann sich irren. Sie bewertet weder Tadschwid noch Vokalzeichen, sie erinnert nur an die Regel des nächsten Wortes. Sie ersetzt keinen Lehrer.',
+    privacy: 'Datenschutz', loadErr: '⚠️ Laden fehlgeschlagen. Prüfe dein Internet.', listErr: '⚠️ Laden fehlgeschlagen', juz: 'Juz', pageW: 'Seite', bism: 'Basmala',
+    audioOff: 'Das Rezitations-Audio braucht Internet. Lesen geht auch ohne.', notSent: 'Die Frage wurde nicht gesendet.', connErr: 'Keine Verbindung. Prüfe dein Internet.',
+    err: 'Etwas ist schiefgelaufen.', done: 'Erledigt.', noSR: 'Dieser Browser unterstützt keine Sprachbefehle. Versuche Chrome oder Edge.',
+    micDenied: 'Erlaube dem Browser, das Mikrofon zu benutzen.', noSpeech: 'Ich habe nichts gehört. Versuche es noch einmal.',
+    listenErr: 'Zuhören nicht möglich. Versuche es noch einmal.', micErr: 'Das Mikrofon konnte nicht gestartet werden.', bmT: 'Lesezeichen',
+    bmSaved: n => `🔖 Lesezeichen auf Seite ${n} gespeichert`, bmIs: n => `🔖 Lesezeichen: Seite ${n}`, bmGo: n => `Zu Seite ${n}`, bmHere: 'Stattdessen diese Seite speichern',
+    bmDel: 'Lesezeichen entfernen',
+    rules: { ham_wasl: 'Hamzat al-Wasl: beim Verbinden stumm', laam_shamsiyah: 'Sonnenbuchstaben-Lam: stumm', slnt: 'Stummer Buchstabe',
+      madda_permissible: 'Erlaubtes Madd: 2, 4 oder 6 Zählzeiten', madda_necessary: 'Notwendiges Madd: 6 Zählzeiten',
+      madda_obligatory_mottasel: 'Verbundenes Madd: 4 oder 5 Zählzeiten', madda_obligatory_monfasel: 'Getrenntes Madd: 4 oder 5 Zählzeiten',
+      qalaqah: 'Qalqala: den ruhenden Buchstaben nachfedern lassen', ikhafa: 'Ikhfa: verborgenes Nun, Ghunna 2 Zählzeiten', ikhafa_shafawi: 'Lippen-Ikhfa: Ghunna 2 Zählzeiten',
+      iqlab: 'Iqlab: Nun wird zu Mim, mit Ghunna', idgham_ghunnah: 'Idgham mit Ghunna: 2 Zählzeiten', idgham_wo_ghunnah: 'Idgham ohne Ghunna',
+      idgham_shafawi: 'Lippen-Idgham: Mim mit Ghunna', idgham_mutajanisayn: 'Idgham ähnlicher Buchstaben', idgham_mutaqaribayn: 'Idgham naher Buchstaben',
+      ghunnah: 'Ghunna: 2 Zählzeiten' }
+  },
+  hi: {
+    menu: 'मेनू', bigger: 'अक्षर बड़े करें', smaller: 'अक्षर छोटे करें', prevT: 'पिछला पन्ना', prev: 'पिछला', pageNo: 'पन्ना नंबर', page: 'पन्ना',
+    nextT: 'अगला पन्ना', next: 'अगला', play: 'चलाएँ', stop: 'रोकें', repT: 'आयतें दोहराएँ', rep: 'दोहराएँ', speak: 'बोलें', surahs: 'सूरतें',
+    turnT: 'पन्ने पलटने का तरीका', turn: 'पलटना', colors: 'रंग', th_light: 'हल्का', th_sepia: 'क्रीम', th_green: 'हरा', th_blue: 'नीला', th_rose: 'गुलाबी',
+    th_dark: 'गहरा', th_night: 'रात', vlT: 'आवाज़ की भाषा', vl: 'आवाज़', fs: 'पूरी स्क्रीन', fsExit: 'पूरी स्क्रीन से बाहर निकलें', listen: '▶ यहाँ से सुनें',
+    close: 'बंद करें', closeX: '✕ बंद करें', tafsir: 'तफ़सीर अल-मुयस्सर (अरबी)', askL: 'इस आयत के बारे में पूछें', askPh: 'इस आयत के बारे में अपना सवाल लिखें...', ask: 'पूछें',
+    askNote: 'केवल तफ़सीर अल-मुयस्सर पर आधारित स्वचालित जवाब; गलत हो सकता है। फ़तवे के लिए किसी आलिम से पूछें।',
+    repCount: 'हर आयत कितनी बार दोहराई जाए', repNone: 'कोई नहीं', repOther: 'दूसरी संख्या:', repNext: 'दोहराव पूरा होने पर अगली आयत पर जाएँ',
+    repPlay: '▶ दोहराव चलाएँ', repStop: '■ रोकें', repNote: 'चुनी गई आयत से, या पन्ने की पहली आयत से शुरू होता है। सभी क़ारियों के साथ चलता है।',
+    repEach: n => `हर आयत ${n} बार दोहराई जाएगी।`, repOff: 'कोई दोहराव नहीं (सामान्य तिलावत)।', repNow: (r, n, m) => `${r} — दोहराव ${n} / ${m}`,
+    grpCount: 'कितनी आयतें एक साथ दोहराई जाएँ', grpTimes: 'पूरा समूह कितनी बार दोहराया जाए', grpEach: (g, t) => `${g} आयतें एक साथ पढ़ी जाएँगी, फिर दोहराई जाएँगी: ${t}।`,
+    grpTimesN: n => `${n} बार`, grpLoop: 'लगातार', grpNow: (a, b, r, t) => `${a} से ${b} तक — बार ${r} / ${t}`,
+    turnPre: 'पन्ने पलटना: ', flip: 'पन्ना पलटें', slide: 'बाएँ / दाएँ खिसकाएँ', scroll: 'नीचे स्क्रॉल करें', tj: 'तजवीद: ',
+    awake: '☀ स्क्रीन चालू रखें: ', on: 'चालू', off: 'बंद', legendBtn: 'रंगों की गाइड', lg0: 'मद्दे लाज़िम: 6 हरकत', lg1: 'मद्दे वाजिब: 4 या 5 हरकत',
+    lg2: 'मद्दे जाइज़: 2, 4 या 6 हरकत', lg4: 'ग़ुन्ना, इख़फ़ा, इक़लाब, ग़ुन्ना के साथ इदग़ाम', lg5: 'क़लक़ला', lg7: 'भारी अक्षर (तफ़ख़ीम) और भारी रा',
+    lg6: 'पढ़ा नहीं जाता, बिना ग़ुन्ना इदग़ाम', search: 'सूरत खोजें...', shareT: 'ऐप को परिवार और दोस्तों के साथ शेयर करें', share: 'शेयर',
+    shText: 'Mushafi: तिलावत, तजवीद और तफ़सीर के साथ पूरा क़ुरआन। मुफ़्त। आज़माएँ:', shIos: 'आईफ़ोन पर:', shThanks: 'जज़ाकल्लाहु ख़ैरन 🤍',
+    shCount: n => `आपने ऐप ${n} बार शेयर किया है।`, shCopied: 'लिंक कॉपी हो गया। इसे व्हाट्सऐप या संदेश में परिवार और दोस्तों को भेजें।',
+    shHadith: '“जो किसी को भलाई का रास्ता दिखाए, उसे उतना ही सवाब मिलता है जितना उस पर अमल करने वाले को।”', shOk: 'ठीक है', rc: 'तिलावत जाँच',
+    rcT: 'पढ़ें, ऐप आपके शब्द जाँचेगा', rcStart: '▶ शुरू करें', rcStop: '■ रोकें', rcHide: 'शब्द छिपाएँ (हिफ़्ज़ के लिए)', rcListen: 'सुन रहा हूँ… पढ़ना शुरू करें',
+    rcMissT: 'जाँचने वाले शब्द (आयत सुनने के लिए दबाएँ):', rcNone: 'माशाअल्लाह, कोई गलती नहीं सुनी 🤍', rcBeep: '🔔 गलती पर आवाज़',
+    rcStrict: '✋ गलती ठीक होने तक रुकें', rcRetry: (n, m, w) => (w ? `✋ «${w}» फिर से पढ़ें` : '✋ चिह्नित शब्द फिर से पढ़ें') + ` (कोशिश ${n} / ${m})`,
+    rcHelpMsg: w => `🔁 सही शब्द: «${w}»। आयत सुनें, फिर अगले शब्द से आगे पढ़ें।`, rcResume: '▶ जारी रखें',
+    rcTap: 'मैं सुनता रहूँ, इसके लिए ▶ जारी रखें दबाएँ', rcNet: 'आवाज़ पहचानने के लिए इंटरनेट चाहिए।',
+    rcNote: 'ऐप केवल शब्द सुनता है और मुसहफ़ से मिलाता है; गलत हो सकता है। यह तजवीद या हरकतें नहीं जाँचता, केवल अगले शब्द का नियम याद दिलाता है। यह उस्ताद की जगह नहीं लेता।',
+    privacy: 'गोपनीयता नीति', loadErr: '⚠️ लोड नहीं हो सका। इंटरनेट जाँचें।', listErr: '⚠️ लोड नहीं हो सका', juz: 'पारा', pageW: 'पन्ना', bism: 'बिस्मिल्लाह',
+    audioOff: 'तिलावत की आवाज़ के लिए इंटरनेट चाहिए। पढ़ना इसके बिना भी चलता है।', notSent: 'सवाल नहीं भेजा गया।', connErr: 'कनेक्ट नहीं हो सका। इंटरनेट जाँचें।',
+    err: 'कुछ गड़बड़ हो गई।', done: 'हो गया।', noSR: 'यह ब्राउज़र आवाज़ के आदेश नहीं समझता। Chrome या Edge आज़माएँ।',
+    micDenied: 'ब्राउज़र को माइक्रोफ़ोन इस्तेमाल करने की अनुमति दें।', noSpeech: 'कुछ सुनाई नहीं दिया। फिर से कोशिश करें।', listenErr: 'सुन नहीं सका। फिर से कोशिश करें।',
+    micErr: 'माइक्रोफ़ोन शुरू नहीं हो सका।', bmT: 'बुकमार्क', bmSaved: n => `🔖 पन्ना ${n} पर बुकमार्क सहेजा गया`, bmIs: n => `🔖 बुकमार्क: पन्ना ${n}`,
+    bmGo: n => `पन्ना ${n} पर जाएँ`, bmHere: 'इसकी जगह यह पन्ना सहेजें', bmDel: 'बुकमार्क हटाएँ',
+    rules: { ham_wasl: 'हमज़ा-ए-वस्ल: मिलाकर पढ़ने पर नहीं पढ़ा जाता', laam_shamsiyah: 'लाम-ए-शम्सी: नहीं पढ़ा जाता', slnt: 'न पढ़ा जाने वाला अक्षर',
+      madda_permissible: 'मद्दे जाइज़: 2, 4 या 6 हरकत', madda_necessary: 'मद्दे लाज़िम: 6 हरकत', madda_obligatory_mottasel: 'मद्दे मुत्तसिल: 4 या 5 हरकत',
+      madda_obligatory_monfasel: 'मद्दे मुनफ़सिल: 4 या 5 हरकत', qalaqah: 'क़लक़ला: साकिन अक्षर को हिलाकर पढ़ें', ikhafa: 'इख़फ़ा: छिपा हुआ नून, ग़ुन्ना 2 हरकत',
+      ikhafa_shafawi: 'इख़फ़ा-ए-शफ़वी: ग़ुन्ना 2 हरकत', iqlab: 'इक़लाब: नून मीम बन जाता है, ग़ुन्ना के साथ', idgham_ghunnah: 'ग़ुन्ना के साथ इदग़ाम: 2 हरकत',
+      idgham_wo_ghunnah: 'बिना ग़ुन्ना इदग़ाम', idgham_shafawi: 'इदग़ाम-ए-शफ़वी: ग़ुन्ना के साथ मीम', idgham_mutajanisayn: 'इदग़ाम-ए-मुतजानिसैन',
+      idgham_mutaqaribayn: 'इदग़ाम-ए-मुतक़ारिबैन', ghunnah: 'ग़ुन्ना: 2 हरकत' }
+  }
+};
+const loc = (k, ...a) => {
+  const e = I18N[k], m = I18N_MORE[L];
+  const v = m ? (m[k] ?? (e && e[1])) : e && (e[LANGS.indexOf(L)] ?? e[0]);
+  if (v === undefined) return k;
+  return typeof v === 'function' ? v(...a) : v;
+};
 const rtlLang = () => L === 'ar' || L === 'ur';
 // Numbers in Arabic-Indic digits for Arabic and Urdu, normal digits for the other languages.
 const num = n => rtlLang() ? ar(n) : String(n);
@@ -191,7 +435,7 @@ const num = n => rtlLang() ? ar(n) : String(n);
 // keeps them on the phone, so reading works with no internet.
 // quran.json = { s: [[name, englishName, ayahCount]], a: [[text, surah, numberInSurah, page, juz]] }
 // <edition>.json = one string per ayah, in the same global order.
-const EDITIONS = ['ar.muyassar', 'en.sahih', 'fr.hamidullah', 'ur.jalandhry', 'tr.diyanet'];
+const EDITIONS = ['ar.muyassar', 'en.sahih', 'fr.hamidullah', 'ur.jalandhry', 'tr.diyanet', 'es.cortes', 'id.indonesian', 'ms.basmeih', 'bn.bengali', 'de.bubenheim', 'hi.hindi'];
 const json = url => fetch(url).then(r => { if (!r.ok) throw new Error('bad'); return r.json(); });
 function db() {
   if (!cache.db) {
@@ -1507,7 +1751,8 @@ function speak(t) {
   if (!('speechSynthesis' in window) || !t) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(t);
-  u.lang = /[\u0600-\u06FF]/.test(t) ? 'ar-SA' : 'en-US';
+  const TTS = { fr: 'fr-FR', tr: 'tr-TR', es: 'es-ES', id: 'id-ID', ms: 'ms-MY', bn: 'bn-BD', de: 'de-DE', hi: 'hi-IN' };
+  u.lang = /[\u0600-\u06FF]/.test(t) ? 'ar-SA' : (TTS[L] || 'en-US');
   speechSynthesis.speak(u);
 }
 async function handleVoice(text) {
@@ -1913,7 +2158,7 @@ function rcShow() {
   $('rcGo').textContent = loc(!R.on ? 'rcStart' : R.needTap ? 'rcResume' : 'rcStop');
   const next = R.on && W[R.pos];
   $('rcRule').innerHTML = next && next.cls.length
-    ? next.cls.map(c => `<span><i style="background:${RC_RULES[c][0]}"></i>${esc(RC_RULES[c][1][LANGS.indexOf(L)] || RC_RULES[c][1][1])}</span>`).join('')
+    ? next.cls.map(c => `<span><i style="background:${RC_RULES[c][0]}"></i>${esc((I18N_MORE[L] && I18N_MORE[L].rules[c]) || RC_RULES[c][1][LANGS.indexOf(L)] || RC_RULES[c][1][1])}</span>`).join('')
     : '';
 }
 function rcSummary() {
