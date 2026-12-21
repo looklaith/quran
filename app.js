@@ -1650,7 +1650,18 @@ function applyLang() {
 setAwake(S.awake);
 setTheme(store.get('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 setFont(fs);
-// Nothing chosen yet = Arabic, with no translation (the app's language follows this list).
+// First open on this phone: use the phone's language (its translation + the app text in it).
+// People who already used the app (a saved page) keep what they had: Arabic unless they chose.
+// Arabic, Persian, Kurdish and Pashto phones get Arabic; a language the app doesn't have gets English.
+if (!store.get('tr') && !store.get('lastPage')) {
+  const PHONE = { ar: 'none', fa: 'none', ckb: 'none', ku: 'none', ps: 'none', en: 'en.sahih', fr: 'fr.hamidullah', ur: 'ur.jalandhry',
+    tr: 'tr.diyanet', es: 'es.cortes', id: 'id.indonesian', in: 'id.indonesian', ms: 'ms.basmeih', bn: 'bn.bengali', de: 'de.bubenheim', hi: 'hi.hindi' };
+  const langs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'ar']);
+  const hit = langs.map(l => PHONE[String(l).toLowerCase().split(/[-_]/)[0]]).find(Boolean);
+  const pick = hit || 'en.sahih';
+  if (pick !== 'none') store.set('tr', pick);
+}
+// Nothing chosen = Arabic, with no translation (the app's language follows this list).
 $('trSel').value = store.get('tr') || 'none';
 if (!$('trSel').value) $('trSel').value = 'none';
 if (store.get('rec')) $('rec').value = store.get('rec');
