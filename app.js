@@ -125,6 +125,13 @@ const I18N = {
   shOk: ['تم', 'OK', 'OK', 'ٹھیک ہے', 'Tamam'],
   rc: ['تسميع', 'Recite', 'Réciter', 'تلاوت جانچیں', 'Ezber kontrol'],
   rcT: ['تسميع: اقرأ ويصحح لك التطبيق', 'Recite and the app checks your words', 'Récitez, l’app vérifie vos mots', 'پڑھیں، ایپ آپ کے الفاظ جانچے گی', 'Oku, uygulama kelimelerini kontrol etsin'],
+  tsb: ['تسبيح', 'Tasbeeh', 'Tasbih', 'تسبیح', 'Tesbih'],
+  tsbTap: ['اضغط على الدائرة للعدّ', 'Tap the circle to count', 'Touchez le cercle pour compter', 'گننے کے لیے دائرے کو دبائیں', 'Saymak için daireye dokun'],
+  tsbTotal: ['المجموع', 'Total', 'Total', 'کل', 'Toplam'],
+  tsbRounds: ['الدورات', 'Rounds', 'Tours', 'چکر', 'Tur'],
+  tsbTarget: ['العدد', 'Count to', 'Compter jusqu’à', 'گنتی', 'Hedef'],
+  tsbReset: ['إعادة العدّ', 'Reset', 'Réinitialiser', 'دوبارہ شروع', 'Sıfırla'],
+  tsbDone: ['تمّ، بارك الله فيك', 'Done, may Allah bless you', 'Terminé, qu’Allah vous bénisse', 'مکمل، اللہ برکت دے', 'Tamam, Allah razı olsun'],
   rcStart: ['▶ ابدأ التسميع', '▶ Start reciting', '▶ Commencer', '▶ شروع کریں', '▶ Başla'],
   rcStop: ['■ إيقاف', '■ Stop', '■ Arrêter', '■ روکیں', '■ Durdur'],
   rcHide: ['إخفاء الكلمات (للحفظ)', 'Hide the words (memorising)', 'Masquer les mots (mémorisation)', 'الفاظ چھپائیں (حفظ کے لیے)', 'Kelimeleri gizle (ezber için)'],
@@ -1488,6 +1495,7 @@ document.addEventListener('fullscreenchange', showFs);
 document.addEventListener('webkitfullscreenchange', showFs);
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if ($('tsbBox') && !$('tsbBox').hidden) return;
   if ((e.key === 'f' || e.key === 'F' || e.key === 'ب') && !e.ctrlKey && !e.metaKey && !e.altKey) toggleFullscreen();
   if (e.key === 'ArrowLeft') go(1);
   if (e.key === 'ArrowRight') go(-1);
@@ -1901,6 +1909,48 @@ $('shareBtn').onclick = async () => {
 $('shOk').onclick = () => { $('shareBox').hidden = true; };
 $('shareBox').onclick = e => { if (e.target === $('shareBox')) $('shareBox').hidden = true; };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('shareBox').hidden) $('shareBox').hidden = true; });
+
+// ---------- Tasbeeh (تسبيح) counter ----------
+// Tap the big circle to count. At the target (33, 99 or 100) the phone buzzes and it moves to the next
+// dhikr (SubhanAllah 33, Alhamdulillah 33, Allahu Akbar...). The count is kept on the phone.
+const TSB = [
+  ['سبحان الله', 'سُبْحَانَ اللّٰهِ', 'SubhanAllah'],
+  ['الحمد لله', 'الْحَمْدُ لِلّٰهِ', 'Alhamdulillah'],
+  ['الله أكبر', 'اللّٰهُ أَكْبَرُ', 'Allahu Akbar'],
+  ['لا إله إلا الله', 'لَا إِلٰهَ إِلَّا اللّٰهُ', 'La ilaha illallah'],
+  ['أستغفر الله', 'أَسْتَغْفِرُ اللّٰهَ', 'Astaghfirullah'],
+  ['الصلاة على النبي', 'اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ', 'Salawat']
+];
+const T = (() => { try { return Object.assign({ i: 0, c: 0, t: 33, tot: 0, r: 0 }, JSON.parse(store.get('tsb') || '{}')); } catch (e) { return { i: 0, c: 0, t: 33, tot: 0, r: 0 }; } })();
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+function tsbDraw(msg) {
+  const d = TSB[T.i] || TSB[0];
+  $('tsbAr').textContent = d[1]; $('tsbEn').textContent = d[2];
+  $('tsbN').textContent = T.c; $('tsbOf').textContent = '/ ' + T.t;
+  $('tsbTot').textContent = T.tot; $('tsbR').textContent = T.r;
+  $('tsbRing').style.strokeDashoffset = 754 * (1 - T.c / T.t);
+  document.querySelectorAll('#tsbChips button').forEach((b, k) => b.classList.toggle('on', k === T.i));
+  document.querySelectorAll('#tsbTargets button').forEach(b => b.classList.toggle('on', +b.dataset.n === T.t));
+  $('tsbMsg').textContent = msg || '';
+  store.set('tsb', JSON.stringify(T));
+}
+$('tsbChips').innerHTML = TSB.map((d, k) => `<button type="button" data-k="${k}">${d[0]}</button>`).join('');
+$('tsbChips').onclick = e => { const b = e.target.closest('button'); if (b) { T.i = +b.dataset.k; T.c = 0; tsbDraw(); } };
+$('tsbTargets').onclick = e => { const b = e.target.closest('button'); if (b) { T.t = +b.dataset.n; T.c = 0; tsbDraw(); } };
+$('tsbTap').onclick = () => {
+  T.c++; T.tot++;
+  if (T.c >= T.t) {
+    buzz([60, 40, 60]);
+    const was = TSB[T.i][0];
+    T.c = 0; T.r++; T.i = (T.i + 1) % TSB.length;
+    tsbDraw(loc('tsbDone') + ' · ' + was + ' ×' + T.t);
+  } else { buzz(12); tsbDraw(); }
+};
+$('tsbReset').onclick = () => { T.c = 0; T.tot = 0; T.r = 0; tsbDraw(); };
+const tsbClose = () => { $('tsbBox').hidden = true; $('tsbBtn').focus(); };
+$('tsbX').onclick = tsbClose;
+$('tsbBtn').onclick = e => { e.stopPropagation(); setMenu(false); $('tsbBox').hidden = false; tsbDraw(loc('tsbTap')); $('tsbTap').focus(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('tsbBox').hidden) tsbClose(); });
 
 // ---------- Recitation check (تسميع) ----------
 // The reader recites; the phone's own free speech recognition turns it into words, and each word is

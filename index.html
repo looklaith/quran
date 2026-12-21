@@ -177,6 +177,34 @@ body.rcHide .text .ayah{filter:blur(8px)}
 body.rcHide .text .ayah.rdone{filter:none}
 .ayah.rerr{text-decoration:underline dotted rgba(208,52,44,.75);text-underline-offset:.35em}
 #reciteBtn.on{background:#d0342c;color:#fff}
+#tsbBox{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}
+#tsbBox[hidden]{display:none}
+#tsbBox .tsbIn{width:100%;max-width:420px;max-height:100%;overflow-y:auto;box-sizing:border-box;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:18px;padding:14px 16px 16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+#tsbBox .tsbTop{display:flex;align-items:center;gap:10px}
+#tsbBox .tsbTop b{flex:1;color:var(--accent);font-size:1.25rem}
+#tsbBox .tsbTop button{width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:var(--page);color:var(--text);font-size:1.1rem;cursor:pointer}
+#tsbChips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+#tsbChips::-webkit-scrollbar{display:none}
+#tsbChips button,#tsbTargets button{flex-shrink:0;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--border);background:var(--page);color:var(--text);font-size:1rem;cursor:pointer;white-space:nowrap}
+#tsbChips button.on,#tsbTargets button.on{background:var(--accent);border-color:var(--accent);color:var(--page)}
+#tsbAr{text-align:center;font-family:'Amiri Quran','Amiri',serif;font-size:2rem;line-height:1.5}
+#tsbEn{text-align:center;opacity:.75;margin-top:-10px}
+#tsbTap{position:relative;align-self:center;width:min(260px,62vw);aspect-ratio:1;border-radius:50%;border:none;padding:0;background:var(--page);color:var(--text);cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#tsbTap:active{transform:scale(.97)}
+#tsbTap svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+#tsbTap circle{fill:none;stroke-width:10}
+#tsbTap .bg{stroke:var(--border)}
+#tsbTap .fg{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:754;transition:stroke-dashoffset .2s}
+#tsbN{position:relative;font-size:4.2rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+#tsbOf{position:relative;opacity:.7;direction:ltr;unicode-bidi:isolate}
+#tsbTap:focus{outline:none}#tsbTap:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+#tsbMsg{text-align:center;color:var(--accent);min-height:1.3em;font-size:.95rem}
+#tsbBox .tsbStats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#tsbBox .tsbStats div{background:var(--page);border:1px solid var(--border);border-radius:12px;padding:8px 12px;display:flex;flex-direction:column}
+#tsbBox .tsbStats b{font-size:1.4rem}
+#tsbBox .tsbRow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#tsbTargets{display:flex;gap:8px}
+@media (prefers-reduced-motion:reduce){#tsbTap .fg{transition:none}#tsbTap:active{transform:none}}
 #shareBox{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
 #shareBox[hidden]{display:none}
 #shareBox .card{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:18px 20px;max-width:340px;width:100%;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.35)}
@@ -337,6 +365,7 @@ body.tj #legend.show{display:block}
     <label class="it fsItem"><button id="fsMenu" class="fsBtn" title="ملء الشاشة (F)">⛶</button><span>ملء الشاشة</span></label>
     <label class="it"><button id="shareBtn" data-tt="shareT" title="شارك التطبيق مع أهلك وأصحابك">📤</button><span data-t="share">شارك</span></label>
     <label class="it"><button id="reciteBtn" data-tt="rcT" title="تسميع: اقرأ ويصحح لك التطبيق">🎙</button><span data-t="rc">تسميع</span></label>
+    <label class="it"><button id="tsbBtn" data-tt="tsb" title="تسبيح">📿</button><span data-t="tsb">تسبيح</span></label>
   </div>
 </nav>
 <!-- Recitation check (تسميع): the ayah being recited, word by word, and the mistakes at the end. -->
@@ -359,6 +388,23 @@ body.tj #legend.show{display:block}
     <p class="hadith">«مَن دَلَّ على خيرٍ فله مثلُ أجرِ فاعلِه»<small>رواه مسلم</small></p>
     <p id="shHadith" class="tr" data-t="shHadith"></p>
     <button id="shOk" data-t="shOk">تم</button>
+  </div>
+</div>
+
+<!-- Tasbeeh counter: tap the circle; at 33/99/100 it buzzes and moves to the next dhikr. -->
+<div id="tsbBox" role="dialog" aria-modal="true" data-ta="tsb" aria-label="تسبيح" hidden>
+  <div class="tsbIn">
+    <div class="tsbTop"><b data-t="tsb">تسبيح</b><button id="tsbReset" data-tt="tsbReset" title="إعادة العدّ">↺</button><button id="tsbX" data-tt="close" title="إغلاق">✕</button></div>
+    <div id="tsbChips" dir="rtl" lang="ar"></div>
+    <div id="tsbAr" dir="rtl" lang="ar"></div>
+    <div id="tsbEn"></div>
+    <button id="tsbTap" type="button" aria-describedby="tsbOf">
+      <svg viewBox="0 0 270 270" aria-hidden="true"><circle cx="135" cy="135" r="120" class="bg"></circle><circle id="tsbRing" cx="135" cy="135" r="120" class="fg"></circle></svg>
+      <span id="tsbN" aria-live="polite">0</span><span id="tsbOf">/ 33</span>
+    </button>
+    <div id="tsbMsg" role="status"></div>
+    <div class="tsbStats"><div><small data-t="tsbTotal">المجموع</small><b id="tsbTot">0</b></div><div><small data-t="tsbRounds">الدورات</small><b id="tsbR">0</b></div></div>
+    <div class="tsbRow"><small data-t="tsbTarget">العدد</small><span id="tsbTargets"><button type="button" data-n="33">33</button><button type="button" data-n="99">99</button><button type="button" data-n="100">100</button></span></div>
   </div>
 </div>
 
