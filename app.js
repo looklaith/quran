@@ -20,7 +20,7 @@ const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').re
 // Each entry: [Arabic, English, Français, اردو, Türkçe]. A function entry gets extra values (numbers, names).
 const LANGS = ['ar', 'en', 'fr', 'ur', 'tr'];
 const LANG_OF = { 'en.sahih': 'en', 'fr.hamidullah': 'fr', 'ur.jalandhry': 'ur', 'tr.diyanet': 'tr', 'es.cortes': 'es', 'id.indonesian': 'id',
-  'ms.basmeih': 'ms', 'bn.bengali': 'bn', 'de.bubenheim': 'de', 'hi.hindi': 'hi', none: 'ar' };
+  'ms.basmeih': 'ms', 'bn.bengali': 'bn', 'de.bubenheim': 'de', 'hi.hindi': 'hi', 'ku.asan': 'ckb', none: 'ar' };
 let L = 'ar';
 const I18N = {
   title: ['مصحفي', 'Mushafi', 'Mushafi', 'مصحفی', 'Mushafi'],
@@ -381,6 +381,48 @@ const I18N_MORE = {
       idgham_shafawi: 'Lippen-Idgham: Mim mit Ghunna', idgham_mutajanisayn: 'Idgham ähnlicher Buchstaben', idgham_mutaqaribayn: 'Idgham naher Buchstaben',
       ghunnah: 'Ghunna: 2 Zählzeiten' }
   },
+  // Kurdish (Sorani, Arabic letters, right to left), the same Kurdish as the Noor site.
+  ckb: {
+    title: 'موسحەفی', menu: 'لیست', bigger: 'گەورەکردنی نووسین', smaller: 'بچووککردنی نووسین', prevT: 'پەڕەی پێشوو', prev: 'پێشوو', pageNo: 'ژمارەی پەڕە', page: 'پەڕە',
+    nextT: 'پەڕەی دواتر', next: 'دواتر', play: 'لێدان', stop: 'وەستان', repT: 'دووبارەکردنەوەی ئایەتەکان', rep: 'دووبارە', speak: 'قسە بکە', surahs: 'سوورەتەکان',
+    turnT: 'شێوازی هەڵدانەوەی پەڕە', turn: 'هەڵدانەوە', colors: 'ڕەنگەکان', th_light: 'ڕووناک', th_sepia: 'کرێمی', th_green: 'سەوز', th_blue: 'شین', th_rose: 'پەمەیی',
+    th_dark: 'تاریک', th_night: 'شەو', vlT: 'زمانی دەنگ', vl: 'دەنگ', fs: 'پڕ بە شاشە', fsExit: 'دەرچوون لە پڕ بە شاشە', listen: '▶ لێرەوە گوێ بگرە',
+    close: 'داخستن', closeX: '✕ داخستن', tafsir: 'تەفسیری مویەسسەر (عەرەبی)', askL: 'پرسیار دەربارەی ئەم ئایەتە', askPh: 'پرسیارەکەت دەربارەی ئەم ئایەتە بنووسە...', ask: 'بپرسە',
+    askNote: 'وەڵامێکی خۆکارە، تەنها لەسەر بنەمای تەفسیری مویەسسەر؛ لەوانەیە هەڵە بێت. بۆ فەتوا پرسیار لە زانایان بکە.',
+    repCount: 'هەر ئایەتێک چەند جار دووبارە بکرێتەوە', repNone: 'هیچ', repOther: 'ژمارەیەکی تر:', repNext: 'دوای تەواوبوونی دووبارەکردنەوە بڕۆ بۆ ئایەتی دواتر',
+    repPlay: '▶ دووبارەکردنەوە', repStop: '■ وەستان', repNote: 'لە ئایەتی هەڵبژێردراوەوە دەست پێدەکات، یان لە یەکەم ئایەتی پەڕەکە. لەگەڵ هەموو قورئانخوێنەکان کار دەکات.',
+    repEach: n => `هەر ئایەتێک ${n} جار دووبارە دەکرێتەوە.`, repOff: 'بێ دووبارەکردنەوە (خوێندنەوەی ئاسایی).', repNow: (r, n, m) => `${r} — دووبارەی ${n} لە ${m}`,
+    grpCount: 'چەند ئایەت پێکەوە دووبارە بکرێنەوە', grpTimes: 'هەموو کۆمەڵەکە چەند جار دووبارە بکرێتەوە',
+    grpEach: (g, t) => `${g} ئایەت پێکەوە دەخوێندرێنەوە، پاشان دووبارە دەکرێنەوە: ${t}.`, grpTimesN: n => `${n} جار`, grpLoop: 'بێ وەستان',
+    grpNow: (a, b, r, t) => `لە ${a} تا ${b} — جاری ${r} لە ${t}`,
+    turnPre: 'هەڵدانەوەی پەڕە: ', flip: 'هەڵدانەوەی پەڕە', slide: 'ڕاکێشان بۆ چەپ / ڕاست', scroll: 'بۆ خوارەوە', tj: 'تەجوید: ',
+    awake: '☀ شاشە داگیرساو بمێنێتەوە: ', on: 'کارا', off: 'ناکارا', legendBtn: 'ڕێنمایی ڕەنگەکان', lg0: 'مەددی لازم: ٦ حەرەکە', lg1: 'مەددی واجب: ٤ یان ٥ حەرەکە',
+    lg2: 'مەددی جائز: ٢، ٤ یان ٦ حەرەکە', lg4: 'غوننە، ئیخفا، ئیقلاب، ئیدغام بە غوننەوە', lg5: 'قەلقەلە', lg7: 'پیتە قەڵەوەکان (تەفخیم) و ڕای قەڵەو',
+    lg6: 'ناخوێندرێتەوە، ئیدغامی بێ غوننە', search: 'گەڕان بۆ سوورەتێک...', shareT: 'ئەپەکە بۆ خێزان و هاوڕێکانت بنێرە', share: 'ناردن',
+    shText: 'موسحەفی: قورئانی تەواو لەگەڵ تیلاوەت، تەجوید و تەفسیر. بەخۆڕایی. تاقی بکەرەوە:', shIos: 'بۆ ئایفۆن:', shThanks: 'خوا پاداشتت بداتەوە 🤍',
+    shCount: n => `ئەپەکەت ${ar(n)} جار ناردووە.`, shCopied: 'بەستەرەکە کۆپی کرا. لە واتسئەپ یان نامەیەکدا بۆ خێزان و هاوڕێکانتی بنێرە.',
+    shHadith: '«هەر کەسێک ڕێنمایی بۆ چاکەیەک بکات، پاداشتی وەک ئەو کەسەی هەیە کە دەیکات.»', shOk: 'باشە', rc: 'پشکنینی خوێندنەوە',
+    rcT: 'بخوێنە و ئەپەکە وشەکانت دەپشکنێت', rcStart: '▶ دەست پێبکە', rcStop: '■ وەستان', rcHide: 'شاردنەوەی وشەکان (بۆ لەبەرکردن)',
+    rcListen: 'گوێ دەگرم… دەست بە خوێندنەوە بکە', rcMissT: 'وشەکان بۆ پێداچوونەوە (دەستی لێبدە بۆ بیستنی ئایەتەکە):', rcNone: 'ماشائەڵڵا، هیچ هەڵەیەک نەبیسترا 🤍',
+    rcBeep: '🔔 دەنگ لە کاتی هەڵەدا', rcStrict: '✋ چاوەڕێ بکە تا هەڵەکە ڕاست دەکەمەوە',
+    rcRetry: (n, m, w) => (w ? `✋ «${w}» دووبارە بخوێنەرەوە` : '✋ وشە دیاریکراوەکە دووبارە بخوێنەرەوە') + ` (هەوڵی ${n} لە ${m})`,
+    rcHelpMsg: w => `🔁 ڕاستەکەی: «${w}». گوێ لە ئایەتەکە بگرە، پاشان لە وشەی دواترەوە بەردەوام بە.`, rcResume: '▶ بەردەوام بە',
+    rcTap: 'دەست لە ▶ بەردەوام بە بدە بۆ ئەوەی گوێگرتن بەردەوام بێت', rcNet: 'ناسینەوەی دەنگ پێویستی بە ئینتەرنێت هەیە.',
+    rcNote: 'ئەپەکە تەنها وشەکان دەبیستێت و لەگەڵ موسحەفدا بەراوردیان دەکات؛ لەوانەیە هەڵە بکات. تەجوید و بزوێنەکان هەڵناسەنگێنێت، تەنها حوکمی وشەی دواتر بیر دەخاتەوە. جێگەی مامۆستا ناگرێتەوە.',
+    privacy: 'سیاسەتی تایبەتمەندی · Privacy', loadErr: '⚠️ بار نەبوو. ئینتەرنێتەکەت بپشکنە.', listErr: '⚠️ بار نەبوو', juz: 'جوزء', pageW: 'پەڕە', bism: 'بیسمیللا',
+    audioOff: 'دەنگی تیلاوەت پێویستی بە ئینتەرنێت هەیە. خوێندنەوە بەبێ ئینتەرنێتیش کار دەکات.', notSent: 'پرسیارەکە نەنێردرا.',
+    connErr: 'پەیوەندی نەکرا. ئینتەرنێتەکەت بپشکنە.', err: 'هەڵەیەک ڕوویدا.', done: 'تەواو.',
+    noSR: 'ئەم وێبگەڕە فەرمانی دەنگی ناناسێت. Chrome یان Edge تاقی بکەرەوە.', micDenied: 'ڕێگە بە وێبگەڕ بدە مایکرۆفۆن بەکاربهێنێت.',
+    noSpeech: 'هیچم نەبیست. دووبارە هەوڵ بدەرەوە.', listenErr: 'نەتوانرا گوێ بگیرێت. دووبارە هەوڵ بدەرەوە.', micErr: 'مایکرۆفۆن کار ناکات.', bmT: 'نیشانە',
+    bmSaved: n => `🔖 نیشانە لە پەڕەی ${n} پاشەکەوت کرا`, bmIs: n => `🔖 نیشانە: پەڕەی ${n}`, bmGo: n => `بڕۆ بۆ پەڕەی ${n}`,
+    bmHere: 'لە جیاتی ئەوە ئەم پەڕەیە پاشەکەوت بکە', bmDel: 'سڕینەوەی نیشانە',
+    rules: { ham_wasl: 'هەمزەی وەسڵ: لە پێکەوەخوێندندا ناخوێندرێتەوە', laam_shamsiyah: 'لامی شەمسی: ناخوێندرێتەوە', slnt: 'پیتی نەخوێندراو',
+      madda_permissible: 'مەددی جائز: ٢، ٤ یان ٦ حەرەکە', madda_necessary: 'مەددی لازم: ٦ حەرەکە', madda_obligatory_mottasel: 'مەددی موتتەسیل: ٤ یان ٥ حەرەکە',
+      madda_obligatory_monfasel: 'مەددی مونفەسیل: ٤ یان ٥ حەرەکە', qalaqah: 'قەلقەلە: پیتە ساکنەکە بلەرزێنە', ikhafa: 'ئیخفا: نوونی شاراوە، غوننە ٢ حەرەکە',
+      ikhafa_shafawi: 'ئیخفای شەفەوی: غوننە ٢ حەرەکە', iqlab: 'ئیقلاب: نوون دەبێتە میم، بە غوننەوە', idgham_ghunnah: 'ئیدغام بە غوننەوە: ٢ حەرەکە',
+      idgham_wo_ghunnah: 'ئیدغامی بێ غوننە', idgham_shafawi: 'ئیدغامی شەفەوی: میم بە غوننەوە', idgham_mutajanisayn: 'ئیدغامی موتەجانیسەین',
+      idgham_mutaqaribayn: 'ئیدغامی موتەقاریبەین', ghunnah: 'غوننە: ٢ حەرەکە' }
+  },
   hi: {
     menu: 'मेनू', bigger: 'अक्षर बड़े करें', smaller: 'अक्षर छोटे करें', prevT: 'पिछला पन्ना', prev: 'पिछला', pageNo: 'पन्ना नंबर', page: 'पन्ना',
     nextT: 'अगला पन्ना', next: 'अगला', play: 'चलाएँ', stop: 'रोकें', repT: 'आयतें दोहराएँ', rep: 'दोहराएँ', speak: 'बोलें', surahs: 'सूरतें',
@@ -426,7 +468,7 @@ const loc = (k, ...a) => {
   if (v === undefined) return k;
   return typeof v === 'function' ? v(...a) : v;
 };
-const rtlLang = () => L === 'ar' || L === 'ur';
+const rtlLang = () => L === 'ar' || L === 'ur' || L === 'ckb';
 // Numbers in Arabic-Indic digits for Arabic and Urdu, normal digits for the other languages.
 const num = n => rtlLang() ? ar(n) : String(n);
 
@@ -435,7 +477,7 @@ const num = n => rtlLang() ? ar(n) : String(n);
 // keeps them on the phone, so reading works with no internet.
 // quran.json = { s: [[name, englishName, ayahCount]], a: [[text, surah, numberInSurah, page, juz]] }
 // <edition>.json = one string per ayah, in the same global order.
-const EDITIONS = ['ar.muyassar', 'en.sahih', 'fr.hamidullah', 'ur.jalandhry', 'tr.diyanet', 'es.cortes', 'id.indonesian', 'ms.basmeih', 'bn.bengali', 'de.bubenheim', 'hi.hindi'];
+const EDITIONS = ['ar.muyassar', 'en.sahih', 'fr.hamidullah', 'ur.jalandhry', 'tr.diyanet', 'es.cortes', 'id.indonesian', 'ms.basmeih', 'bn.bengali', 'de.bubenheim', 'hi.hindi', 'ku.asan'];
 const json = url => fetch(url).then(r => { if (!r.ok) throw new Error('bad'); return r.json(); });
 function db() {
   if (!cache.db) {
@@ -1206,7 +1248,7 @@ function closeSheet() {
 async function fill(i) {
   const p = S.page, ed = $('trSel').value;
   $('tr').textContent = ed === 'none' ? '' : '…';
-  $('tr').dir = ed === 'ur.jalandhry' ? 'rtl' : 'ltr';
+  $('tr').dir = ed === 'ur.jalandhry' || ed === 'ku.asan' ? 'rtl' : 'ltr';
   $('tf').textContent = '…';
   const a = S.ayahs[i];                       // by global ayah number, so it works on either page of a spread
   const put = async (el, ed) => {
@@ -1652,9 +1694,9 @@ setTheme(store.get('theme') || (matchMedia('(prefers-color-scheme: dark)').match
 setFont(fs);
 // First open on this phone: use the phone's language (its translation + the app text in it).
 // People who already used the app (a saved page) keep what they had: Arabic unless they chose.
-// Arabic, Persian, Kurdish and Pashto phones get Arabic; a language the app doesn't have gets English.
+// Sorani Kurdish phones (ckb) get Kurdish; Arabic, Persian, Kurmanji and Pashto phones get Arabic; others English.
 if (!store.get('tr') && !store.get('lastPage')) {
-  const PHONE = { ar: 'none', fa: 'none', ckb: 'none', ku: 'none', ps: 'none', en: 'en.sahih', fr: 'fr.hamidullah', ur: 'ur.jalandhry',
+  const PHONE = { ar: 'none', fa: 'none', ckb: 'ku.asan', ku: 'none', ps: 'none', en: 'en.sahih', fr: 'fr.hamidullah', ur: 'ur.jalandhry',
     tr: 'tr.diyanet', es: 'es.cortes', id: 'id.indonesian', in: 'id.indonesian', ms: 'ms.basmeih', bn: 'bn.bengali', de: 'de.bubenheim', hi: 'hi.hindi' };
   const langs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'ar']);
   const hit = langs.map(l => PHONE[String(l).toLowerCase().split(/[-_]/)[0]]).find(Boolean);
